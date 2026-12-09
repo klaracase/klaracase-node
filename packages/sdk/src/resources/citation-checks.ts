@@ -168,7 +168,7 @@ export class CitationChecks {
 
   /**
    * Check the citations in a German legal text, or in a ready upload. Synchronous: the answer is
-   * the finished run. Costs 2 to 4 credits by length. The same text again in the same credit period is free.
+   * the finished run. Costs `max(5, ceil(characters / 10000))` credits (5 credits up to 50,000 characters). The same text again in the same credit period is free.
    */
   create(
     params: CitationCheckCreateParams,
@@ -201,7 +201,7 @@ export class CitationChecks {
 
   /**
    * Upload a file, wait until it is read, then check its citations. This is `upload`,
-   * `waitUntilReady` and `create` in one call. The upload is free. The check costs 2 to 4 credits.
+   * `waitUntilReady` and `create` in one call. The upload is free. The check costs `max(5, ceil(characters / 10000))` credits (from 5 credits).
    *
    * ```ts
    * const run = await client.citationChecks.createFromFile(file, {

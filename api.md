@@ -784,7 +784,7 @@ Reach it as `client.citationChecks`.
 > **create**(`params`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`CitationCheckRun`](#citationcheckrun)\>\>
 
 Check the citations in a German legal text, or in a ready upload. Synchronous: the answer is
-the finished run. Costs 2 to 4 credits by length. The same text again in the same credit period is free.
+the finished run. Costs `max(5, ceil(characters / 10000))` credits (5 credits up to 50,000 characters). The same text again in the same credit period is free.
 
 ###### Parameters
 
@@ -805,7 +805,7 @@ the finished run. Costs 2 to 4 credits by length. The same text again in the sam
 > **createFromFile**(`file`, `options?`): `Promise`\<[`WithMeta`](#withmeta)\<[`CitationCheckRun`](#citationcheckrun)\>\>
 
 Upload a file, wait until it is read, then check its citations. This is `upload`,
-`waitUntilReady` and `create` in one call. The upload is free. The check costs 2 to 4 credits.
+`waitUntilReady` and `create` in one call. The upload is free. The check costs `max(5, ceil(characters / 10000))` credits (from 5 credits).
 
 ```ts
 const run = await client.citationChecks.createFromFile(file, {
@@ -1251,7 +1251,7 @@ Read the citation graph around one decision. Costs 2 credits.
 Read the citation graph around one decision page by page, as an async iterator of pages.
 Paging the same query within a credit period costs no extra credits.
 A changed query, filter or mode is a new charge. Check `credits` on each response.
-The graph costs 2 credits per decision, direction and depth per period.
+The graph costs 3 credits per decision, direction and depth per period.
 Each page is still a call, with its own share of the rate limit and the daily volume cap, so
 `maxPages` is required. It stops when no direction has another page, when a page is empty, or
 after `maxPages` pages, and never goes past page 20. A `page` in `options` is the first page.

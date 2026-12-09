@@ -239,7 +239,7 @@ Full parameter lists are in the [API reference](https://klaracase.de/docs/api).
 `decisions.searchAll` and `decisions.citationsAll` are async iterators over pages.
 
 Paging the same query within a credit period costs no extra credits. A changed query, filter or mode is a new charge. Check `credits` on each response.
-A search costs 1 credit per distinct query, filter set and mode, and the graph costs 2 credits per
+A search costs 1 credit per distinct query, filter set and mode, and the graph costs 3 credits per
 decision, direction and depth. Each page is still a call. It counts against the rate limit and the
 daily volume cap of your plan, and it takes time. So `maxPages` is required and has no default. It
 is a guard against a runaway loop.
@@ -465,14 +465,14 @@ const proxied = new Klaracase({
 Most calls cost credits. The organization of the token pays.
 
 - `decisions.search` and `search` cost 1 credit per distinct query and filter set per credit period; a repeat costs 0.
-- `decisions.get` and `norms.get` cost 1 credit per decision or norm per credit period; a repeat costs 0.
-- `decisions.citations` costs 2 credits. `datapackages.create` costs 5.
-- `citationChecks.create` costs `max(2, ceil(characters / 5000))` credits.
+- `decisions.get` costs 2 credits per decision per credit period; a repeat costs 0. `norms.get` is free within the daily statute allowance.
+- `decisions.citations` costs 3 credits. `datapackages.create` costs 1 credit per decision (up to 10 for 10 decisions).
+- `citationChecks.create` costs `max(5, ceil(characters / 10000))` credits (5 credits up to 50,000 characters; 5 credits at the 20,000-character paste cap).
 - `corpus.coverage`, `corpus.facets`, uploads and reading a run or an upload are free.
 
 One charge applies per operation, organization, subject and credit period. The same text
 checked again in the same credit period costs 0. The response `credits` field shows the cost of each call.
-Credits renew per credit period: the UTC calendar month for free organizations, the paid billing period for subscribers. Unused credits do not roll over.
+Credits renew per paid billing period for subscribers; Free starter credits are granted once for 30 days and do not renew. Unused credits do not roll over.
 
 ## Credits, API budget and limits
 

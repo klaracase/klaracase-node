@@ -286,9 +286,9 @@ describe("callTool budget", () => {
     expect(search).not.toHaveBeenCalled();
   });
 
-  it("prices a long check by length", async () => {
-    const { client, create } = mockClient();
-    const budget: ToolBudget = { credits: 3 };
+  it("prices a long check by length and reflects getDecision=2 and getNorm=0 in budget checks", async () => {
+    const { client, create, get, norm } = mockClient();
+    const budget: ToolBudget = { credits: 4 };
     const result = await callTool(
       client,
       "checkCitations",
@@ -297,5 +297,19 @@ describe("callTool budget", () => {
     );
     expect(result).toMatchObject({ error: { code: "budget_exceeded" } });
     expect(create).not.toHaveBeenCalled();
+
+    const tightBudget: ToolBudget = { credits: 1 };
+    const decisionResult = await callTool(
+      client,
+      "getDecision",
+      { id: "VIII ZR 271/17" },
+      { budget: tightBudget },
+    );
+    expect(decisionResult).toMatchObject({ error: { code: "budget_exceeded" } });
+    expect(get).not.toHaveBeenCalled();
+
+    const zeroBudget: ToolBudget = { credits: 0 };
+    await callTool(client, "getNorm", { reference: "§ 535 BGB" }, { budget: zeroBudget });
+    expect(norm).toHaveBeenCalledTimes(1);
   });
 });

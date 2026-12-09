@@ -2,7 +2,7 @@
 //
 //   pnpm --filter @klaracase/sdk run build
 //   node packages/sdk/examples/citation-check.mjs
-//   KLARACASE_API_TOKEN=... node packages/sdk/examples/citation-check.mjs --live   (2 to 4 credits)
+//   KLARACASE_API_TOKEN=... node packages/sdk/examples/citation-check.mjs --live   (from 5 credits)
 import { assertComplete, groupByVerdict, Klaracase, KlaracaseError } from "@klaracase/sdk";
 import { connect } from "./mock-api.mjs";
 

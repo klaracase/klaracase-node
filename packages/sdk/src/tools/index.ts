@@ -67,19 +67,19 @@ export const tools: readonly ToolDefinition[] = [
   {
     name: "getDecision",
     description:
-      "Read one decision by UUID, Aktenzeichen or ECLI, in full or as one section or Randnummer window. Costs 1 credit per decision and month.",
+      "Read one decision by UUID, Aktenzeichen or ECLI, in full or as one section or Randnummer window. Costs 2 credits per decision and credit period.",
     inputSchema: getDecisionInputJson,
   },
   {
     name: "getNorm",
     description:
-      "Read the current text of one German or EU norm by its citation, for example § 535 BGB. Costs 1 credit per norm and month.",
+      "Read the current text of one German or EU norm by its citation, for example § 535 BGB. Free within the daily statute allowance.",
     inputSchema: getNormInputJson,
   },
   {
     name: "checkCitations",
     description:
-      "Check every court-decision and statute citation in a German legal text against the corpus. One verdict per citation, with offsets into the text. not_found means not found in the corpus, not invented. Costs 2 to 4 credits by length.",
+      "Check every court-decision and statute citation in a German legal text against the corpus. One verdict per citation, with offsets into the text. not_found means not found in the corpus, not invented. Costs max(5, ceil(characters / 10000)) credits (5 credits up to 50,000 characters).",
     inputSchema: checkCitationsInputJson,
   },
 ];
@@ -256,9 +256,13 @@ async function dispatch(
 
 /** Credits a call can cost at most. A repeat in the same credit period costs 0, so this is an upper bound. */
 function estimatePrice(name: ToolName, input: Record<string, unknown>): number {
-  if (name !== "checkCitations") return 1;
-  const text = typeof input["text"] === "string" ? input["text"] : "";
-  return Math.max(2, Math.ceil(Array.from(text).length / 5000));
+  if (name === "getNorm") return 0;
+  if (name === "getDecision") return 2;
+  if (name === "checkCitations") {
+    const text = typeof input["text"] === "string" ? input["text"] : "";
+    return Math.max(5, Math.ceil(Array.from(text).length / 10000));
+  }
+  return 1;
 }
 
 /** Check the arguments against the `required` and `properties` of the tool's schema. */
