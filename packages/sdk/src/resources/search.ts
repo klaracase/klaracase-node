@@ -29,6 +29,8 @@ export interface CrossTypeSearchFilters {
   /** Results per section. Default 5, at most 10. */
   limit?: number | undefined;
   bridge?: boolean | undefined;
+  /** Sections to search: `laws`, `decisions`, `guidance`. Default all three. */
+  types?: readonly ("laws" | "decisions" | "guidance")[] | undefined;
 }
 
 interface CrossTypeBase {
@@ -40,6 +42,7 @@ interface CrossTypeBase {
   rn_range: string | null;
   fundstelle: string | null;
   confidence: Open<"high" | "medium" | "low"> | null;
+  corpus_url?: string | null | undefined;
 }
 
 /** A statute hit of `GET /search`. It has no court, date or Aktenzeichen. */
@@ -64,6 +67,28 @@ export interface CrossTypeDecision extends CrossTypeBase {
   document_type: Open<DocumentType> | null;
   fortgeltung_checked: boolean;
   fortgeltung_note: string;
+  source_url?: string | null | undefined;
+}
+
+/** An administrative guidance hit of `GET /search`. */
+export interface CrossTypeGuidance extends CrossTypeBase {
+  artifact_type: "ADMIN_GUIDANCE";
+  breadcrumb?: string | null | undefined;
+  abbreviation?: string | null | undefined;
+  issuer?: string | null | undefined;
+  guidance_kind?: string | null | undefined;
+  issued_at?: string | null | undefined;
+  reference_number?: string | null | undefined;
+  gazette_cite?: string | null | undefined;
+  subject_area?: string | null | undefined;
+  subject_area_label?: string | null | undefined;
+  valid_from?: string | null | undefined;
+  valid_until?: string | null | undefined;
+  superseded_by?: string | null | undefined;
+  lifecycle?: Open<"current" | "superseded"> | null | undefined;
+  lifecycle_basis?: Open<"source_stated" | "none_recorded"> | null | undefined;
+  source_url?: string | null | undefined;
+  cited_norms?: string[] | undefined;
 }
 
 /** Counts of one section of `GET /search`. */
@@ -77,8 +102,16 @@ export interface SectionTotal {
 
 /** Body of `GET /search`. */
 export interface CrossTypeSearchResponse extends ApiEnvelope {
-  sections: { laws: CrossTypeLaw[]; decisions: CrossTypeDecision[] };
-  section_totals: { laws: SectionTotal; decisions: SectionTotal };
+  sections: {
+    laws: CrossTypeLaw[];
+    decisions: CrossTypeDecision[];
+    guidance?: CrossTypeGuidance[] | undefined;
+  };
+  section_totals: {
+    laws: SectionTotal;
+    decisions: SectionTotal;
+    guidance?: SectionTotal | undefined;
+  };
   limit: number;
   total_available: Count;
   total_available_basis: string;
@@ -91,7 +124,7 @@ export interface CrossTypeSearchResponse extends ApiEnvelope {
   top_confidence?: Open<"high" | "medium" | "low"> | null | undefined;
 }
 
-/** `GET /search`: statutes and decisions together. Costs 1 credit. */
+/** `GET /search`: statutes, decisions and administrative guidance together. Costs 1 credit. */
 export function crossTypeSearch(
   transport: Transport,
   query: string,

@@ -40,21 +40,23 @@ klaracaseTools(client, { tools: ["searchDecisions", "getNorm"] });
 
 ## Tools
 
-| Tool              | API call                          | Credits                       |
-| ----------------- | --------------------------------- | ----------------------------- |
-| `searchDecisions` | `GET /decisions/search`           | 1                             |
-| `getDecision`     | `GET /decisions/{id}`             | 1                             |
-| `getNorm`         | `GET /norms/{reference}`          | 1                             |
-| `checkCitations`  | `POST /citation-checks` with text | 2 to 4, by length of the text |
+| Tool                 | API call                          | Credits                       |
+| -------------------- | --------------------------------- | ----------------------------- |
+| `searchDecisions`    | `GET /decisions/search`           | 1                             |
+| `getDecision`        | `GET /decisions/{id}`             | 2                             |
+| `getNorm`            | `GET /norms/{reference}`          | 0 (daily allowance)           |
+| `getGuidance`        | `GET /guidance/{reference}`       | 1                             |
+| `createResearchRoom` | `POST /research-rooms`            | preview 0 / 10 credits stored |
+| `checkCitations`     | `POST /citation-checks` with text | 5 credits up to 50,000 chars  |
 
 This package is a thin wrapper over `@klaracase/sdk/tools`. The descriptions, the input schemas and
 the dispatch come from there. The input schemas use the parameter names of the REST API. The zod
-schemas are exported too: `searchDecisionsInput`, `getDecisionInput`, `getNormInput` and
-`checkCitationsInput`.
+schemas are exported too: `searchDecisionsInput`, `getDecisionInput`, `getNormInput`,
+`getGuidanceInput`, `createResearchRoomInput` and `checkCitationsInput`.
 
 Options of `klaracaseTools(client, options)`:
 
-- `tools`: the names of the tools to return. Default: all four.
+- `tools`: the names of the tools to return. Default: all six.
 - `maxChars`: the most characters of text a result carries. Default 4000.
 - `budget`: `{ credits: 20 }`. A call whose price does not fit is not sent.
 - `timeout`, `maxRetries`, `headers`: passed to every call.

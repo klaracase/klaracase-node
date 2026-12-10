@@ -17,14 +17,18 @@
  * ```
  */
 import checkCitationsInputJson from "../../schemas/checkCitationsInput.json";
+import createResearchRoomInputJson from "../../schemas/createResearchRoomInput.json";
 import getDecisionInputJson from "../../schemas/getDecisionInput.json";
+import getGuidanceInputJson from "../../schemas/getGuidanceInput.json";
 import getNormInputJson from "../../schemas/getNormInput.json";
 import searchDecisionsInputJson from "../../schemas/searchDecisionsInput.json";
 import type { Klaracase } from "../client.js";
 import { KlaracaseError } from "../errors.js";
 import type {
   CheckCitationsInput,
+  CreateResearchRoomInput,
   GetDecisionInput,
+  GetGuidanceInput,
   GetNormInput,
   SearchDecisionsInput,
 } from "../inputs.js";
@@ -34,7 +38,13 @@ import type { RequestOptions } from "../types.js";
 export type JsonSchema = Record<string, unknown>;
 
 /** The names of the tools. */
-export type ToolName = "searchDecisions" | "getDecision" | "getNorm" | "checkCitations";
+export type ToolName =
+  | "searchDecisions"
+  | "getDecision"
+  | "getNorm"
+  | "checkCitations"
+  | "getGuidance"
+  | "createResearchRoom";
 
 /** One tool, in a shape that maps onto every agent framework. */
 export interface ToolDefinition {
@@ -50,6 +60,8 @@ export interface ToolArguments {
   getDecision: GetDecisionInput;
   getNorm: GetNormInput;
   checkCitations: CheckCitationsInput;
+  getGuidance: GetGuidanceInput;
+  createResearchRoom: CreateResearchRoomInput;
 }
 
 /**
@@ -77,6 +89,18 @@ export const tools: readonly ToolDefinition[] = [
     inputSchema: getNormInputJson,
   },
   {
+    name: "getGuidance",
+    description:
+      "Read one German administrative guidance text (Verwaltungsanweisung) by citation, such as a BMF letter or a Richtlinie section (e.g. R 4.5 EStR). Costs 1 credit per letter or section per credit period. A set without a section returns its contents free.",
+    inputSchema: getGuidanceInputJson,
+  },
+  {
+    name: "createResearchRoom",
+    description:
+      "Create a research room: a stored map of decisions, norms and guidance on one question. Call first with confirmed=false (or omitted) for a free preview; call again with confirmed=true only after the user confirms. Storing a room uses included plan allowance or 10 credits.",
+    inputSchema: createResearchRoomInputJson,
+  },
+  {
     name: "checkCitations",
     description:
       "Check every court-decision and statute citation in a German legal text against the corpus. One verdict per citation, with offsets into the text. not_found means not found in the corpus, not invented. Costs max(5, ceil(characters / 10000)) credits (5 credits up to 50,000 characters).",
@@ -89,6 +113,8 @@ export interface ToolClient {
   decisions: Pick<Klaracase["decisions"], "search" | "get">;
   norms: Pick<Klaracase["norms"], "get">;
   citationChecks: Pick<Klaracase["citationChecks"], "create">;
+  guidance?: Pick<Klaracase["guidance"], "get">;
+  researchRooms?: Pick<Klaracase["researchRooms"], "create">;
 }
 
 /** A credit allowance for a series of calls. `callTool` lowers `credits` as calls cost credits. */
@@ -165,7 +191,8 @@ export async function callTool(
   args: unknown,
   options: CallToolOptions = {},
 ): Promise<unknown> {
-  const tool = tools.find((candidate) => candidate.name === name);
+  const resolved = normalizeToolName(name);
+  const tool = tools.find((candidate) => candidate.name === resolved);
   if (tool === undefined) {
     return toolError("unknown_tool", `There is no tool named "${name}".`);
   }
@@ -229,6 +256,24 @@ async function dispatch(
       };
       return { body, result: { ...body, norm } };
     }
+    case "getGuidance": {
+      if (client.guidance === undefined) {
+        throw new Error("client.guidance is not configured on this ToolClient.");
+      }
+      const { reference, ...rest } = input as unknown as GetGuidanceInput;
+      const wanted = rest.max_chars ?? maxChars;
+      const max_chars = Math.max(API_MIN_MAX_CHARS, Math.min(wanted, maxChars));
+      const body = await client.guidance.get(reference, { ...rest, max_chars }, request);
+      return { body, result: body };
+    }
+    case "createResearchRoom": {
+      if (client.researchRooms === undefined) {
+        throw new Error("client.researchRooms is not configured on this ToolClient.");
+      }
+      const params = input as unknown as CreateResearchRoomInput;
+      const body = await client.researchRooms.create(params, request);
+      return { body, result: body };
+    }
     case "checkCitations": {
       const { text, reference_date } = input as unknown as CheckCitationsInput;
       const body = await client.citationChecks.create(
@@ -257,12 +302,28 @@ async function dispatch(
 /** Credits a call can cost at most. A repeat in the same credit period costs 0, so this is an upper bound. */
 function estimatePrice(name: ToolName, input: Record<string, unknown>): number {
   if (name === "getNorm") return 0;
+  if (name === "getGuidance") return 1;
   if (name === "getDecision") return 2;
+  if (name === "createResearchRoom") {
+    return input["confirmed"] === true ? 10 : 0;
+  }
   if (name === "checkCitations") {
     const text = typeof input["text"] === "string" ? input["text"] : "";
     return Math.max(5, Math.ceil(Array.from(text).length / 10000));
   }
   return 1;
+}
+
+function normalizeToolName(name: string): ToolName | string {
+  const map: Record<string, ToolName> = {
+    search_decisions: "searchDecisions",
+    get_decision: "getDecision",
+    get_norm: "getNorm",
+    check_citations: "checkCitations",
+    get_guidance: "getGuidance",
+    create_research_room: "createResearchRoom",
+  };
+  return map[name] ?? (name as ToolName);
 }
 
 /** Check the arguments against the `required` and `properties` of the tool's schema. */

@@ -45,6 +45,15 @@
             "credits_at_rate"
           ],
           "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -123,6 +132,12 @@
                   {
                     "type": "null"
                   }
+                ]
+              },
+              "corpus_url": {
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "artifact_type": {
@@ -249,6 +264,12 @@
                   }
                 ]
               },
+              "corpus_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "artifact_type": {
                 "type": "string",
                 "const": "DECISION"
@@ -287,6 +308,12 @@
               },
               "fortgeltung_note": {
                 "type": "string"
+              },
+              "source_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -305,6 +332,204 @@
               "document_type",
               "fortgeltung_checked",
               "fortgeltung_note"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "guidance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "snippet": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "snippets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "rn": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "chunk_title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rn_range": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fundstelle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "Known values: high, medium, low. Other strings may appear in later releases."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "corpus_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "artifact_type": {
+                "type": "string",
+                "const": "ADMIN_GUIDANCE"
+              },
+              "breadcrumb": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "abbreviation": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "issuer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "guidance_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "issued_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gazette_cite": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "subject_area": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "subject_area_label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "valid_from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "valid_until": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "superseded_by": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lifecycle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "Known values: current, superseded. Other strings may appear in later releases."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lifecycle_basis": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "Known values: source_stated, none_recorded. Other strings may appear in later releases."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cited_norms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "snippet",
+              "snippets",
+              "chunk_title",
+              "rn_range",
+              "fundstelle",
+              "confidence",
+              "artifact_type"
             ],
             "additionalProperties": {}
           }
@@ -361,6 +586,47 @@
           "additionalProperties": {}
         },
         "decisions": {
+          "type": "object",
+          "properties": {
+            "total_available": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "is_floor": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "value",
+                "is_floor"
+              ],
+              "additionalProperties": {}
+            },
+            "total_available_basis": {
+              "type": "string"
+            },
+            "candidate_pool": {
+              "type": "number"
+            },
+            "pool_exhaustive": {
+              "type": "boolean"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "total_available",
+            "total_available_basis",
+            "candidate_pool",
+            "pool_exhaustive",
+            "truncated"
+          ],
+          "additionalProperties": {}
+        },
+        "guidance": {
           "type": "object",
           "properties": {
             "total_available": {

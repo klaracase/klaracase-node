@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "api_version": {
+      "type": "string"
+    },
+    "changelog_url": {
+      "type": "string"
+    },
+    "credits": {
+      "type": "object",
+      "properties": {
+        "metered": {
+          "type": "boolean"
+        },
+        "cost": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "credits_remaining": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "api_budget": {
+          "type": "object",
+          "properties": {
+            "cents": {
+              "type": "number"
+            },
+            "rate_cents_per_credit": {
+              "type": "number"
+            },
+            "credits_at_rate": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "cents",
+            "rate_cents_per_credit",
+            "credits_at_rate"
+          ],
+          "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "metered",
+        "cost",
+        "credits_remaining"
+      ],
+      "additionalProperties": {}
+    },
+    "ignored_parameters": {},
+    "status": {
+      "type": "string",
+      "description": "Known values: preview, ready, building, declined, failed. Other strings may appear in later releases."
+    },
+    "organization": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": {}
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "question": {
+      "type": "string"
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "sources_passed": {
+          "type": "number"
+        },
+        "decisions": {
+          "type": "number"
+        },
+        "norms": {
+          "type": "number"
+        },
+        "guidance": {
+          "type": "number"
+        },
+        "sources_dropped": {
+          "type": "number"
+        },
+        "connections_passed": {
+          "type": "number"
+        },
+        "connections_kept": {
+          "type": "number"
+        },
+        "connections_dropped": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "dropped_connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "reason",
+          "count"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "unknown_sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "not_room_sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "price": {
+      "type": "object",
+      "properties": {
+        "credits": {
+          "type": "number"
+        },
+        "covered_by_plan": {
+          "type": "boolean"
+        },
+        "already_held": {
+          "type": "boolean"
+        },
+        "sources_included": {
+          "type": "boolean"
+        },
+        "allowance": {
+          "type": "object",
+          "properties": {
+            "included": {
+              "type": "number"
+            },
+            "used": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "period": {
+              "type": "string"
+            },
+            "next_room_credits": {
+              "type": "number"
+            },
+            "price_after": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": {}
+        },
+        "says": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "credits",
+        "covered_by_plan",
+        "already_held",
+        "sources_included",
+        "says"
+      ],
+      "additionalProperties": {}
+    },
+    "next_step": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "room_id": {
+      "type": "string"
+    },
+    "room_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created": {
+      "type": "boolean"
+    },
+    "paid_with": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "Known values: plan_allowance, credits, already_held, nothing. Other strings may appear in later releases."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "allowance": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "included": {
+              "type": "number"
+            },
+            "used": {
+              "type": "number"
+            },
+            "left": {
+              "type": "number"
+            },
+            "period": {
+              "type": "string"
+            },
+            "next_room_credits": {
+              "type": "number"
+            },
+            "price_after": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": {}
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "failure": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "api_version",
+    "changelog_url",
+    "credits",
+    "status"
+  ],
+  "additionalProperties": {},
+  "title": "researchRoomResponse"
+}

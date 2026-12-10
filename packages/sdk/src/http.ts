@@ -115,7 +115,9 @@ export class Transport {
 
       const error = this.buildError(response, text);
       const retryable =
-        (response.status === 429 || response.status === 503) && error.code !== "volume_cap";
+        (response.status === 429 || response.status === 503) &&
+        error.code !== "volume_cap" &&
+        error.code !== "statute_cap";
       if (!(retryable && canRetry)) throw error;
 
       const stated = this.statedWait(text, response.headers);

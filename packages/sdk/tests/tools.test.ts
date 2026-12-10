@@ -12,27 +12,35 @@ import tokenLimitReached from "./fixtures/conformance/problems/token_limit_reach
 import runExample from "./fixtures/examples/citation-checks.show.json";
 import decisionExample from "./fixtures/examples/decisions.show.json";
 import normExample from "./fixtures/examples/norms.show.json";
+import guidanceExample from "./fixtures/examples/guidance.show.json";
+import researchRoomsExample from "./fixtures/examples/research-rooms.store.json";
 import searchExample from "./fixtures/examples/decisions.search.json";
 
 function mockClient() {
   const search = vi.fn(async (..._args: unknown[]) => searchExample);
   const get = vi.fn(async (..._args: unknown[]) => decisionExample);
   const norm = vi.fn(async (..._args: unknown[]) => normExample);
+  const getGuidance = vi.fn(async (..._args: unknown[]) => guidanceExample);
+  const createRoom = vi.fn(async (..._args: unknown[]) => researchRoomsExample);
   const create = vi.fn(async (..._args: unknown[]) => runExample);
   const client = {
     decisions: { search, get },
     norms: { get: norm },
+    guidance: { get: getGuidance },
+    researchRooms: { create: createRoom },
     citationChecks: { create },
   } as unknown as ToolClient;
-  return { client, search, get, norm, create };
+  return { client, search, get, norm, getGuidance, createRoom, create };
 }
 
 describe("tools", () => {
-  it("has four tools with names, descriptions and JSON Schema inputs", () => {
+  it("has six tools with names, descriptions and JSON Schema inputs", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
       "searchDecisions",
       "getDecision",
       "getNorm",
+      "getGuidance",
+      "createResearchRoom",
       "checkCitations",
     ]);
     for (const tool of tools) {
@@ -311,5 +319,38 @@ describe("callTool budget", () => {
     const zeroBudget: ToolBudget = { credits: 0 };
     await callTool(client, "getNorm", { reference: "§ 535 BGB" }, { budget: zeroBudget });
     expect(norm).toHaveBeenCalledTimes(1);
+
+    const guidanceBudget: ToolBudget = { credits: 0 };
+    expect(
+      await callTool(
+        client,
+        "getGuidance",
+        { reference: "R 4.5 EStR" },
+        { budget: guidanceBudget },
+      ),
+    ).toMatchObject({ error: { code: "budget_exceeded" } });
+
+    const roomBudget: ToolBudget = { credits: 5 };
+    expect(
+      await callTool(
+        client,
+        "createResearchRoom",
+        { question: "Wann kündigen?", confirmed: true },
+        { budget: roomBudget },
+      ),
+    ).toMatchObject({ error: { code: "budget_exceeded" } });
+  });
+
+  it("dispatches getGuidance and createResearchRoom", async () => {
+    const { client, getGuidance, createRoom } = mockClient();
+    await callTool(client, "getGuidance", { reference: "R 4.5 EStR", section: "R 4.5" });
+    expect(getGuidance).toHaveBeenCalledWith(
+      "R 4.5 EStR",
+      { section: "R 4.5", max_chars: 4000 },
+      {},
+    );
+
+    await callTool(client, "createResearchRoom", { question: "Eigenbedarf?", confirmed: false });
+    expect(createRoom).toHaveBeenCalledWith({ question: "Eigenbedarf?", confirmed: false }, {});
   });
 });

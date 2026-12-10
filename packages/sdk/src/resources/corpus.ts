@@ -96,7 +96,7 @@ export interface CorpusFacetsOptions {
 /** Body of `GET /corpus/facets/{field}`. */
 export interface CorpusFacetsResponse extends ApiEnvelope {
   field: FacetField;
-  applies_to: Open<"DECISION" | "LAW">;
+  applies_to: Open<"DECISION" | "LAW" | "ADMIN_GUIDANCE">;
   values: Record<string, Count>;
   total_values: number;
   truncated: boolean;

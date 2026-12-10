@@ -57,6 +57,9 @@ export const FACET_FIELDS = [
   "jurisdiction",
   "law_type",
   "cited_norms",
+  "issuer",
+  "guidance_kind",
+  "subject_area",
 ] as const;
 
 /** The most statutes the `cited_statutes` filter takes in one call. */

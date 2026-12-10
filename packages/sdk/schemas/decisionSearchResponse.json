@@ -45,6 +45,15 @@
             "credits_at_rate"
           ],
           "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -135,6 +144,18 @@
             ]
           },
           "fundstelle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "corpus_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_url": {
             "type": [
               "string",
               "null"

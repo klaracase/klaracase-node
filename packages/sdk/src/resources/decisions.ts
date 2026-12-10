@@ -71,6 +71,8 @@ export interface DecisionSearchResult {
   chunk_title: string | null;
   rn_range: string | null;
   fundstelle: string | null;
+  corpus_url?: string | null | undefined;
+  source_url?: string | null | undefined;
   fortgeltung_checked: boolean;
   fortgeltung_note: string;
   confidence: Open<"high" | "medium" | "low"> | null;
@@ -115,6 +117,9 @@ export interface DecisionResponse extends ApiEnvelope {
   aktenzeichen: string | null;
   court: string | null;
   date: string | null;
+  fundstelle?: string | null | undefined;
+  corpus_url?: string | null | undefined;
+  source_url?: string | null | undefined;
   jurisdiction: string | null;
   metadata: {
     document_type: Open<DocumentType> | null;

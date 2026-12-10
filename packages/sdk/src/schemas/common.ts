@@ -42,12 +42,19 @@ export const apiBudgetSchema = z.looseObject({
   credits_at_rate: z.number(),
 });
 
+export const nullableString = z.nullable(z.string());
+export const nullableNumber = z.nullable(z.number());
+export const stringList = z.array(z.string());
+export const unknownList = z.array(z.unknown());
+
 /** Credit use of one call. `api_budget` is absent, never `null`, when there is no budget. */
 export const creditsSchema = z.looseObject({
   metered: z.boolean(),
   cost: z.nullable(z.number()),
   credits_remaining: z.nullable(z.number()),
   api_budget: z.optional(apiBudgetSchema),
+  included: z.optional(z.boolean()),
+  covered_by: z.optional(nullableString),
 });
 
 /** Keys that every operation body carries. */
@@ -57,8 +64,3 @@ export const envelopeShape = {
   credits: creditsSchema,
   ignored_parameters: z.optional(z.unknown()),
 } as const;
-
-export const nullableString = z.nullable(z.string());
-export const nullableNumber = z.nullable(z.number());
-export const stringList = z.array(z.string());
-export const unknownList = z.array(z.unknown());

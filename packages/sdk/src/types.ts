@@ -132,6 +132,10 @@ export interface Credits {
    * load one. It is never `null`. Check with `credits.api_budget !== undefined`.
    */
   api_budget?: ApiBudget | undefined;
+  /** Whether the call is covered by the plan allowance. */
+  included?: boolean | undefined;
+  /** Name of the plan allowance covering the call. */
+  covered_by?: string | null | undefined;
 }
 
 /** Keys that every operation body carries. */

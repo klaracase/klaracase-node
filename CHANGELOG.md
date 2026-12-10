@@ -7,6 +7,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Synced SDK with API contract 0.122.0.
+- New `guidance` resource (`client.guidance.get(reference, options?)`) to read German administrative guidance texts (BMF letters and guideline sections such as EStR, UStAE) with optional `section` and `max_chars` query parameters.
+- New `researchRooms` resource (`client.researchRooms.create(params)`) to preview and create research rooms via `POST /research-rooms`.
+- `client.search` (`GET /search`): added `types` filter (`laws`, `decisions`, `guidance`) serialized as `types[]=...`, and added typed `sections.guidance` to `CrossTypeSearchResponse`.
+- `client.norms.get` (`GET /norms/{reference}`): added optional `as_of` query parameter to read norm text as held on that day.
+- `client.corpus.facets` (`GET /corpus/facets/{field}`): added `issuer`, `guidance_kind`, and `subject_area` to `FACET_FIELDS`.
+- `@klaracase/sdk/tools` and `@klaracase/ai-sdk`: added `getGuidance` and `createResearchRoom` tools, updated tool client and argument interfaces.
+- New and updated JSON Schema files in `packages/sdk/schemas/`.
+
 - `@klaracase/sdk` 0.1.0: REST client for the Klaracase API v1 with all twelve operations.
 - `@klaracase/ai-sdk` 0.1.0: Vercel AI SDK tools over the core client.
 - Runtime detector that never throws: Deno, Bun, Vercel Edge, Cloudflare Workers, Node, browser,

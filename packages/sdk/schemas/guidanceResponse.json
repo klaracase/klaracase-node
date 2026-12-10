@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "api_version": {
+      "type": "string"
+    },
+    "changelog_url": {
+      "type": "string"
+    },
+    "credits": {
+      "type": "object",
+      "properties": {
+        "metered": {
+          "type": "boolean"
+        },
+        "cost": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "credits_remaining": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "api_budget": {
+          "type": "object",
+          "properties": {
+            "cents": {
+              "type": "number"
+            },
+            "rate_cents_per_credit": {
+              "type": "number"
+            },
+            "credits_at_rate": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "cents",
+            "rate_cents_per_credit",
+            "credits_at_rate"
+          ],
+          "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "metered",
+        "cost",
+        "credits_remaining"
+      ],
+      "additionalProperties": {}
+    },
+    "ignored_parameters": {},
+    "id": {
+      "type": "string"
+    },
+    "artifact_type": {
+      "type": "string",
+      "description": "Known values: ADMIN_GUIDANCE. Other strings may appear in later releases."
+    },
+    "requested_reference": {
+      "type": "string"
+    },
+    "fundstelle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "abbreviation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "issuer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "guidance_kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "Known values: directive, letter. Other strings may appear in later releases."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "issued_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reference_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "gazette_cite": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject_area": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject_area_label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "valid_from": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "valid_until": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lifecycle": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "Known values: current, superseded. Other strings may appear in later releases."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lifecycle_basis": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "Known values: source_stated, none_recorded. Other strings may appear in later releases."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "supersedes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "corpus_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attribution": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "description": "Known values: letter, section, contents. Other strings may appear in later releases."
+    },
+    "section": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "type": "string"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "anchor",
+            "title"
+          ],
+          "additionalProperties": {}
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sections": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "anchor",
+              "title"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "text_length": {
+      "type": "number"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "text_excerpt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "text_returned_chars": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "truncated_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cited_norms": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "version": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source_fetched_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_held_from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_held_until": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "source_fetched_at",
+        "text_held_from",
+        "text_held_until"
+      ],
+      "additionalProperties": {}
+    },
+    "links": {
+      "type": "object",
+      "properties": {
+        "self_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "self_url"
+      ],
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "api_version",
+    "changelog_url",
+    "credits",
+    "id",
+    "artifact_type",
+    "requested_reference",
+    "fundstelle",
+    "title",
+    "abbreviation",
+    "issuer",
+    "guidance_kind",
+    "issued_at",
+    "reference_number",
+    "gazette_cite",
+    "subject_area",
+    "subject_area_label",
+    "valid_from",
+    "lifecycle",
+    "lifecycle_basis",
+    "supersedes",
+    "superseded_by",
+    "source_url",
+    "corpus_url",
+    "attribution",
+    "scope",
+    "section",
+    "text",
+    "text_length",
+    "truncated",
+    "version",
+    "links"
+  ],
+  "additionalProperties": {},
+  "title": "guidanceResponse"
+}

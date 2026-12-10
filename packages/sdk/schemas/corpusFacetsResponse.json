@@ -45,6 +45,15 @@
             "credits_at_rate"
           ],
           "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -57,11 +66,11 @@
     "ignored_parameters": {},
     "field": {
       "type": "string",
-      "description": "Known values: court_name, court_branch, document_type, jurisdiction, law_type, cited_norms. Other strings may appear in later releases."
+      "description": "Known values: court_name, court_branch, document_type, jurisdiction, law_type, cited_norms, issuer, guidance_kind, subject_area. Other strings may appear in later releases."
     },
     "applies_to": {
       "type": "string",
-      "description": "Known values: DECISION, LAW. Other strings may appear in later releases."
+      "description": "Known values: DECISION, LAW, ADMIN_GUIDANCE. Other strings may appear in later releases."
     },
     "values": {
       "type": "object",

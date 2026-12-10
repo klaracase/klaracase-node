@@ -5,7 +5,9 @@ import type {
   DecisionGetOptions,
   DecisionSearchFilters,
 } from "./resources/decisions.js";
+import type { GuidanceGetOptions } from "./resources/guidance.js";
 import type { NormGetOptions } from "./resources/norms.js";
+import type { ResearchRoomCreateParams } from "./resources/research-rooms.js";
 import type { CrossTypeSearchFilters } from "./resources/search.js";
 
 /**
@@ -42,8 +44,17 @@ export interface GetNormInput extends NormGetOptions {
   reference: string;
 }
 
+/** Input of `guidance.get`: the reference and the options. */
+export interface GetGuidanceInput extends GuidanceGetOptions {
+  /** The guidance citation or id. */
+  reference: string;
+}
+
 /** Input of `datapackages.create`. */
 export type AssembleDatapackageInput = DatapackageCreateParams;
+
+/** Input of `researchRooms.create`. */
+export type CreateResearchRoomInput = ResearchRoomCreateParams;
 
 /** Input of the citation check tool: a text, and optionally the date of the document. */
 export interface CheckCitationsInput {

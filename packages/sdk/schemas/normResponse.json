@@ -45,6 +45,15 @@
             "credits_at_rate"
           ],
           "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -59,6 +68,9 @@
       "type": "string"
     },
     "requested_reference": {
+      "type": "string"
+    },
+    "corpus_url": {
       "type": "string"
     },
     "law": {
@@ -255,6 +267,24 @@
             "string",
             "null"
           ]
+        },
+        "as_of": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_held_from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_held_until": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -327,6 +357,31 @@
         "decisions_citing",
         "decisions_citing_url",
         "self_url"
+      ],
+      "additionalProperties": {}
+    },
+    "statutes": {
+      "type": "object",
+      "properties": {
+        "remaining": {
+          "type": "number"
+        },
+        "cap": {
+          "type": "number"
+        },
+        "resets_at": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "description": "Known values: user. Other strings may appear in later releases."
+        }
+      },
+      "required": [
+        "remaining",
+        "cap",
+        "resets_at",
+        "scope"
       ],
       "additionalProperties": {}
     }

@@ -27,7 +27,7 @@ for (const [label, mod] of Object.entries(schemas)) {
   }
 }
 for (const [label, mod] of Object.entries(tools)) {
-  if (mod.tools?.length !== 4 || typeof mod.callTool !== "function") {
+  if (mod.tools?.length !== 6 || typeof mod.callTool !== "function") {
     throw new Error(`${label} tools build is incomplete.`);
   }
 }

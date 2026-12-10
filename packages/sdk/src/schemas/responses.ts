@@ -236,7 +236,7 @@ export const corpusCoverageResponseSchema = L({
 export const corpusFacetsResponseSchema = L({
   ...envelopeShape,
   field: open(FACET_FIELDS),
-  applies_to: open(["DECISION", "LAW"] as const),
+  applies_to: open(["DECISION", "LAW", "ADMIN_GUIDANCE"] as const),
   values: z.record(z.string(), countSchema),
   total_values: z.number(),
   truncated: z.boolean(),
@@ -370,6 +370,8 @@ export const decisionSearchResponseSchema = L({
       chunk_title: nullableString,
       rn_range: nullableString,
       fundstelle: nullableString,
+      corpus_url: optional(nullableString),
+      source_url: optional(nullableString),
       fortgeltung_checked: z.boolean(),
       fortgeltung_note: z.string(),
       confidence: nullable(confidence),
@@ -396,6 +398,9 @@ export const decisionResponseSchema = L({
   aktenzeichen: nullableString,
   court: nullableString,
   date: nullableString,
+  fundstelle: optional(nullableString),
+  corpus_url: optional(nullableString),
+  source_url: optional(nullableString),
   jurisdiction: nullableString,
   metadata: L({
     document_type: nullable(documentTypeOpen),
@@ -433,6 +438,7 @@ export const normResponseSchema = L({
   ...envelopeShape,
   reference: z.string(),
   requested_reference: z.string(),
+  corpus_url: optional(z.string()),
   law: L({
     id: z.string(),
     abbreviation: z.string(),
@@ -462,6 +468,9 @@ export const normResponseSchema = L({
     last_amendment_date_basis: nullable(open(["source_stand"] as const)),
     source_fetched_at: nullableString,
     source_last_seen_at: nullableString,
+    as_of: optional(nullableString),
+    text_held_from: optional(nullableString),
+    text_held_until: optional(nullableString),
   }),
   neighbours: L({ previous: nullableString, next: nullableString }),
   links: L({
@@ -469,6 +478,14 @@ export const normResponseSchema = L({
     decisions_citing_url: z.string(),
     self_url: z.string(),
   }),
+  statutes: optional(
+    L({
+      remaining: z.number(),
+      cap: z.number(),
+      resets_at: z.string(),
+      scope: open(["user"] as const),
+    }),
+  ),
 });
 
 const crossTypeBase = {
@@ -480,6 +497,7 @@ const crossTypeBase = {
   rn_range: nullableString,
   fundstelle: nullableString,
   confidence: nullable(confidence),
+  corpus_url: optional(nullableString),
 } as const;
 
 const sectionTotalSchema = L({
@@ -518,10 +536,39 @@ export const crossTypeSearchResponseSchema = L({
         document_type: nullable(documentTypeOpen),
         fortgeltung_checked: z.boolean(),
         fortgeltung_note: z.string(),
+        source_url: optional(nullableString),
       }),
     ),
+    guidance: optional(
+      z.array(
+        L({
+          ...crossTypeBase,
+          artifact_type: z.literal("ADMIN_GUIDANCE"),
+          breadcrumb: optional(nullableString),
+          abbreviation: optional(nullableString),
+          issuer: optional(nullableString),
+          guidance_kind: optional(nullableString),
+          issued_at: optional(nullableString),
+          reference_number: optional(nullableString),
+          gazette_cite: optional(nullableString),
+          subject_area: optional(nullableString),
+          subject_area_label: optional(nullableString),
+          valid_from: optional(nullableString),
+          valid_until: optional(nullableString),
+          superseded_by: optional(nullableString),
+          lifecycle: optional(nullable(open(["current", "superseded"] as const))),
+          lifecycle_basis: optional(nullable(open(["source_stated", "none_recorded"] as const))),
+          source_url: optional(nullableString),
+          cited_norms: optional(stringList),
+        }),
+      ),
+    ),
   }),
-  section_totals: L({ laws: sectionTotalSchema, decisions: sectionTotalSchema }),
+  section_totals: L({
+    laws: sectionTotalSchema,
+    decisions: sectionTotalSchema,
+    guidance: optional(sectionTotalSchema),
+  }),
   limit: z.number(),
   total_available: countSchema,
   total_available_basis: z.string(),
@@ -532,4 +579,102 @@ export const crossTypeSearchResponseSchema = L({
   frequently_cited_by_results: unknownList,
   norms_cited_by_decision_results: unknownList,
   top_confidence: optional(nullable(confidence)),
+});
+
+/** Body of `GET /guidance/{reference}`. */
+export const guidanceResponseSchema = L({
+  ...envelopeShape,
+  id: z.string(),
+  artifact_type: open(["ADMIN_GUIDANCE"] as const),
+  requested_reference: z.string(),
+  fundstelle: nullableString,
+  title: nullableString,
+  abbreviation: nullableString,
+  issuer: nullableString,
+  guidance_kind: nullable(open(["directive", "letter"] as const)),
+  issued_at: nullableString,
+  reference_number: nullableString,
+  gazette_cite: nullableString,
+  subject_area: nullableString,
+  subject_area_label: nullableString,
+  valid_from: nullableString,
+  valid_until: optional(nullableString),
+  lifecycle: nullable(open(["current", "superseded"] as const)),
+  lifecycle_basis: nullable(open(["source_stated", "none_recorded"] as const)),
+  supersedes: nullableString,
+  superseded_by: nullableString,
+  source_url: nullableString,
+  corpus_url: nullableString,
+  attribution: nullableString,
+  scope: open(["letter", "section", "contents"] as const),
+  section: nullable(L({ anchor: z.string(), title: nullableString })),
+  sections: optional(nullable(z.array(L({ anchor: z.string(), title: nullableString })))),
+  text: nullableString,
+  text_length: z.number(),
+  truncated: z.boolean(),
+  text_excerpt: optional(nullableString),
+  text_returned_chars: optional(nullableNumber),
+  truncated_reason: optional(nullableString),
+  cited_norms: optional(nullable(stringList)),
+  version: L({
+    id: z.string(),
+    source_fetched_at: nullableString,
+    text_held_from: nullableString,
+    text_held_until: nullableString,
+  }),
+  links: L({
+    self_url: z.string(),
+  }),
+});
+
+const researchRoomAllowanceSchema = L({
+  included: optional(z.number()),
+  used: optional(z.number()),
+  left: optional(z.number()),
+  period: optional(z.string()),
+  next_room_credits: optional(z.number()),
+  price_after: optional(z.number()),
+});
+
+/** Body of `POST /research-rooms`. */
+export const researchRoomResponseSchema = L({
+  ...envelopeShape,
+  status: open(["preview", "ready", "building", "declined", "failed"] as const),
+  organization: optional(nullable(L({ name: z.string() }))),
+  question: optional(z.string()),
+  name: optional(nullableString),
+  counts: optional(
+    L({
+      sources_passed: optional(z.number()),
+      decisions: optional(z.number()),
+      norms: optional(z.number()),
+      guidance: optional(z.number()),
+      sources_dropped: optional(z.number()),
+      connections_passed: optional(z.number()),
+      connections_kept: optional(z.number()),
+      connections_dropped: optional(z.number()),
+    }),
+  ),
+  dropped_connections: optional(z.array(L({ reason: z.string(), count: z.number() }))),
+  unknown_sources: optional(stringList),
+  not_room_sources: optional(stringList),
+  price: optional(
+    L({
+      credits: z.number(),
+      covered_by_plan: z.boolean(),
+      already_held: z.boolean(),
+      sources_included: z.boolean(),
+      allowance: optional(researchRoomAllowanceSchema),
+      says: z.string(),
+    }),
+  ),
+  next_step: optional(nullableString),
+  room_id: optional(z.string()),
+  room_url: optional(nullableString),
+  created: optional(z.boolean()),
+  paid_with: optional(
+    nullable(open(["plan_allowance", "credits", "already_held", "nothing"] as const)),
+  ),
+  allowance: optional(nullable(researchRoomAllowanceSchema)),
+  failure: optional(nullableString),
 });

@@ -27,14 +27,20 @@ import type {
   DocumentReceipt,
   CorpusCoverageOptions,
   CorpusFacetsOptions,
+  CreateResearchRoomInput,
   GetCitationCheckInput,
   GetCitationGraphInput,
   GetDecisionInput,
   GetDocumentInput,
+  GetGuidanceInput,
   GetNormInput,
+  GuidanceGetOptions,
+  GuidanceResponse,
   ListFacetsInput,
   NormGetOptions,
   NormResponse,
+  ResearchRoomCreateParams,
+  ResearchRoomResponse,
   SearchDecisionsInput,
 } from "../src/index.js";
 import * as schemas from "../src/schemas/index.js";
@@ -87,6 +93,18 @@ describe("schema types equal the SDK types", () => {
       Known<NormGetOptions>
     >();
     expectTypeOf<Infer<typeof schemas.getNormInputSchema>>().toEqualTypeOf<Known<GetNormInput>>();
+    expectTypeOf<Infer<typeof schemas.guidanceGetOptionsSchema>>().toEqualTypeOf<
+      Known<GuidanceGetOptions>
+    >();
+    expectTypeOf<Infer<typeof schemas.getGuidanceInputSchema>>().toEqualTypeOf<
+      Known<GetGuidanceInput>
+    >();
+    expectTypeOf<Infer<typeof schemas.researchRoomCreateParamsSchema>>().toEqualTypeOf<
+      Known<ResearchRoomCreateParams>
+    >();
+    expectTypeOf<Infer<typeof schemas.createResearchRoomInputSchema>>().toEqualTypeOf<
+      Known<CreateResearchRoomInput>
+    >();
     expectTypeOf<Infer<typeof schemas.datapackageCreateParamsSchema>>().toEqualTypeOf<
       Known<DatapackageCreateParams>
     >();
@@ -147,7 +165,13 @@ describe("schema types equal the SDK types", () => {
     expectTypeOf<Infer<typeof schemas.decisionResponseSchema>>().toEqualTypeOf<
       Known<DecisionResponse>
     >();
+    expectTypeOf<Infer<typeof schemas.guidanceResponseSchema>>().toEqualTypeOf<
+      Known<GuidanceResponse>
+    >();
     expectTypeOf<Infer<typeof schemas.normResponseSchema>>().toEqualTypeOf<Known<NormResponse>>();
+    expectTypeOf<Infer<typeof schemas.researchRoomResponseSchema>>().toEqualTypeOf<
+      Known<ResearchRoomResponse>
+    >();
     expectTypeOf<Infer<typeof schemas.crossTypeSearchResponseSchema>>().toEqualTypeOf<
       Known<CrossTypeSearchResponse>
     >();
@@ -170,7 +194,9 @@ const responseSamples: Array<[string, z.ZodMiniType]> = [
   ["examples/decisions.citations", schemas.decisionCitationsResponseSchema],
   ["examples/decisions.search", schemas.decisionSearchResponseSchema],
   ["examples/decisions.show", schemas.decisionResponseSchema],
+  ["examples/guidance.show", schemas.guidanceResponseSchema],
   ["examples/norms.show", schemas.normResponseSchema],
+  ["examples/research-rooms.store", schemas.researchRoomResponseSchema],
   ["examples/search", schemas.crossTypeSearchResponseSchema],
   ["conformance/bodies/corpus.coverage.not_metered", schemas.corpusCoverageResponseSchema],
   ["conformance/bodies/corpus.facets.cited_norms", schemas.corpusFacetsResponseSchema],

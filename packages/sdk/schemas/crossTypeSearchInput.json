@@ -97,6 +97,18 @@
     "bridge": {
       "type": "boolean",
       "description": "Let the server add legal-register terms to the query. Default true."
+    },
+    "types": {
+      "description": "Sections to search. Default all three.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "laws",
+          "decisions",
+          "guidance"
+        ]
+      }
     }
   },
   "required": [

@@ -10,6 +10,8 @@ import {
   resetDeprecationWarnings,
 } from "../src/index.js";
 import { MockServer, parseMultipart } from "./helpers/mock-server.js";
+import guidanceExample from "./fixtures/examples/guidance.show.json";
+import researchRoomsExample from "./fixtures/examples/research-rooms.store.json";
 
 const searchBody = JSON.stringify({
   results: [],
@@ -301,6 +303,238 @@ describe("rate limit error", () => {
         expect(failure).toBeInstanceOf(RateLimitError);
         expect((failure as RateLimitError).retry_after_seconds).toBe(120);
         expect(mock.requests).toHaveLength(1);
+      },
+    );
+  });
+});
+
+describe("API release 0.122.0 operations and parameters", () => {
+  it("guidance.get percent-encodes reference and passes query params", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(guidanceExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.guidance.get("R 4.5 EStR", { section: "R 4.5", max_chars: 1000 });
+        expect(res.id).toBe(guidanceExample.id);
+        expect(res.meta.status).toBe(200);
+        expect(mock.requests).toHaveLength(1);
+        const req = mock.requests[0]!;
+        expect(req.method).toBe("GET");
+        const url = new URL(req.target, mock.baseUrl);
+        expect(url.pathname).toBe("/api/v1/guidance/R%204.5%20EStR");
+        expect(url.searchParams.get("section")).toBe("R 4.5");
+        expect(url.searchParams.get("max_chars")).toBe("1000");
+      },
+    );
+  });
+
+  it("guidance.get percent-encodes slashes in BMF file numbers as one path segment", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(guidanceExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        await client.guidance.get("IV C 1 - S 1980-1/16/10010:001");
+        expect(mock.requests).toHaveLength(1);
+        expect(mock.requests[0]!.target).toBe(
+          "/api/v1/guidance/IV%20C%201%20-%20S%201980-1%2F16%2F10010%3A001",
+        );
+      },
+    );
+  });
+
+  it("researchRooms.create accepts stored room response shape", async () => {
+    const storedRoom = {
+      status: "building",
+      room_id: "01a1af08-3e92-7003-a911-da35965dec99",
+      room_url: "https://klaracase.de/research-rooms/01a1af08-3e92-7003-a911-da35965dec99",
+      created: true,
+      question: "Wann darf der Vermieter wegen Eigenbedarfs kündigen?",
+      name: "Eigenbedarf",
+      paid_with: "nothing",
+      allowance: { included: 5, used: 1, left: 4, period: "month", next_room_credits: 10 },
+      next_step: "klaracase is building the room now.",
+      api_version: "0.122.0",
+      changelog_url: "https://klaracase.de/docs/mcp/changelog",
+      credits: { metered: true, cost: 0, credits_remaining: 100 },
+    };
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(storedRoom) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.researchRooms.create({
+          question: "Wann darf der Vermieter wegen Eigenbedarfs kündigen?",
+          confirmed: true,
+        });
+        expect(res.status).toBe("building");
+        expect(res.room_id).toBe(storedRoom.room_id);
+        expect(res.paid_with).toBe("nothing");
+        expect(res.created).toBe(true);
+      },
+    );
+  });
+
+  it("statute_cap 429 is not retried", async () => {
+    await withMock(
+      [
+        {
+          status: 429,
+          headers: { "content-type": "application/problem+json" },
+          bodyText: JSON.stringify({
+            type: "https://klaracase.de/docs/api/errors#statute_cap",
+            title: "Daily statute allowance reached",
+            status: 429,
+            detail: "The daily statute allowance is used up.",
+            code: "statute_cap",
+          }),
+        },
+      ],
+      async (mock) => {
+        const client = new Klaracase({
+          token: "t",
+          baseUrl: `${mock.baseUrl}/api/v1`,
+          maxRetries: 3,
+        });
+        await expect(client.norms.get("§ 535 BGB")).rejects.toMatchObject({
+          status: 429,
+          code: "statute_cap",
+        });
+        expect(mock.requests).toHaveLength(1);
+      },
+    );
+  });
+
+  it("researchRooms.create sends POST to /research-rooms with body", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(researchRoomsExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.researchRooms.create({
+          question: "Wann darf der Vermieter wegen Eigenbedarfs kündigen?",
+          sources: ["1 StR 185/01", "§ 573 BGB"],
+          name: "Eigenbedarf",
+          connections: [{ from: "1 StR 185/01", to: "§ 573 BGB", kind: "cites_norm" }],
+          order: "time",
+          curate: "passed",
+          confirmed: false,
+        });
+        expect(res.status).toBe("preview");
+        expect(res.counts?.sources_passed).toBe(3);
+        expect(mock.requests).toHaveLength(1);
+        const req = mock.requests[0]!;
+        expect(req.method).toBe("POST");
+        const url = new URL(req.target, mock.baseUrl);
+        expect(url.pathname).toBe("/api/v1/research-rooms");
+        const body = JSON.parse(req.body.toString("utf8")) as Record<string, unknown>;
+        expect(body["question"]).toBe("Wann darf der Vermieter wegen Eigenbedarfs kündigen?");
+        expect(body["confirmed"]).toBe(false);
+      },
+    );
+  });
+
+  it("search serializes types as repeated array query parameters", async () => {
+    const searchResult = {
+      sections: {
+        laws: [],
+        decisions: [],
+        guidance: [
+          {
+            id: guidanceExample.id,
+            title: guidanceExample.title,
+            snippet: "test",
+            snippets: [],
+            chunk_title: null,
+            rn_range: null,
+            fundstelle: "R 4.5 EStR",
+            confidence: "high",
+            artifact_type: "ADMIN_GUIDANCE",
+          },
+        ],
+      },
+      section_totals: {
+        laws: {
+          total_available: { value: 0, is_floor: false },
+          total_available_basis: "b",
+          candidate_pool: 0,
+          pool_exhaustive: true,
+          truncated: false,
+        },
+        decisions: {
+          total_available: { value: 0, is_floor: false },
+          total_available_basis: "b",
+          candidate_pool: 0,
+          pool_exhaustive: true,
+          truncated: false,
+        },
+        guidance: {
+          total_available: { value: 1, is_floor: false },
+          total_available_basis: "b",
+          candidate_pool: 1,
+          pool_exhaustive: true,
+          truncated: false,
+        },
+      },
+      limit: 5,
+      total_available: { value: 1, is_floor: false },
+      total_available_basis: "b",
+      pool_exhaustive: true,
+      truncated: false,
+      mode: "hybrid",
+      query_expansion: { status: "abstained", applied: false, reason: null, note: null },
+      frequently_cited_by_results: [],
+      norms_cited_by_decision_results: [],
+      api_version: "0.122.0",
+      changelog_url: "https://klaracase.de/docs/mcp/changelog",
+      credits: { metered: true, cost: 1, credits_remaining: 10 },
+    };
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(searchResult) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.search("EStR", { types: ["laws", "guidance"] });
+        expect(res.sections.guidance).toHaveLength(1);
+        expect(mock.requests).toHaveLength(1);
+        const req = mock.requests[0]!;
+        const url = new URL(req.target, mock.baseUrl);
+        expect(url.searchParams.getAll("types[]")).toEqual(["laws", "guidance"]);
+      },
+    );
+  });
+
+  it("norms.get passes as_of query parameter", async () => {
+    await withMock([{ status: 200, headers: jsonHeaders, bodyText: searchBody }], async (mock) => {
+      const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+      await client.norms.get("§ 535 BGB", { jurisdiction: "DE", as_of: "2020-01-01" });
+      expect(mock.requests).toHaveLength(1);
+      const req = mock.requests[0]!;
+      const url = new URL(req.target, mock.baseUrl);
+      expect(url.pathname).toBe("/api/v1/norms/%C2%A7%20535%20BGB");
+      expect(url.searchParams.get("jurisdiction")).toBe("DE");
+      expect(url.searchParams.get("as_of")).toBe("2020-01-01");
+    });
+  });
+
+  it("corpus.facets supports guidance facet fields", async () => {
+    await withMock(
+      [
+        { status: 200, headers: jsonHeaders, bodyText: searchBody },
+        { status: 200, headers: jsonHeaders, bodyText: searchBody },
+        { status: 200, headers: jsonHeaders, bodyText: searchBody },
+      ],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        await client.corpus.facets("issuer");
+        await client.corpus.facets("guidance_kind");
+        await client.corpus.facets("subject_area");
+        expect(mock.requests).toHaveLength(3);
+        expect(new URL(mock.requests[0]!.target, mock.baseUrl).pathname).toBe(
+          "/api/v1/corpus/facets/issuer",
+        );
+        expect(new URL(mock.requests[1]!.target, mock.baseUrl).pathname).toBe(
+          "/api/v1/corpus/facets/guidance_kind",
+        );
+        expect(new URL(mock.requests[2]!.target, mock.baseUrl).pathname).toBe(
+          "/api/v1/corpus/facets/subject_area",
+        );
       },
     );
   });

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 500,
+      "description": "The user's question the room answers, in their words (3-500 characters)."
+    },
+    "sources": {
+      "description": "1-40 sources of the room, decisions, norms and guidance texts. At least one decision.",
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "name": {
+      "description": "Optional title the user typed for the room.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "connections": {
+      "description": "At most 120 connections you found meaningful.",
+      "maxItems": 120,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "One of the sources, as passed."
+          },
+          "to": {
+            "type": "string",
+            "description": "Another of the sources, as passed."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Connection kind. Known values: cites, follows, departs_from, same_line, applies_norm, cites_norm. Other strings may appear in later releases."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Why the connection matters. Known values: leading_decision, confirms_line, narrows, extends, opposite_view, legal_basis. Other strings may appear in later releases."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "order": {
+      "type": "string",
+      "enum": [
+        "time",
+        "court",
+        "group"
+      ],
+      "description": "Optional: how the room orders its sources."
+    },
+    "groups": {
+      "description": "Optional, at most 12: lines of case law.",
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A short slug, such as \"line-1\"."
+          },
+          "lead": {
+            "type": "string",
+            "description": "Optional: the leading member, one of members."
+          },
+          "members": {
+            "description": "Sources of the room, as passed.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "members"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "curate": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "auto"
+      ],
+      "description": "\"passed\" (default): you pass the connections. \"auto\": klaracase selects the sources."
+    },
+    "confirmed": {
+      "type": "boolean",
+      "description": "false (default): a preview that stores and charges nothing. true: store the room."
+    }
+  },
+  "required": [
+    "question"
+  ],
+  "additionalProperties": false,
+  "title": "researchRoomCreateParams"
+}

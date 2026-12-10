@@ -8,7 +8,9 @@ import { CitationChecks } from "./resources/citation-checks.js";
 import { Corpus } from "./resources/corpus.js";
 import { Datapackages } from "./resources/datapackages.js";
 import { Decisions } from "./resources/decisions.js";
+import { Guidance } from "./resources/guidance.js";
 import { Norms } from "./resources/norms.js";
+import { ResearchRooms } from "./resources/research-rooms.js";
 import {
   crossTypeSearch,
   type CrossTypeSearchFilters,
@@ -90,6 +92,8 @@ export class Klaracase {
   readonly citationChecks: CitationChecks;
   readonly citationCheckDocuments: CitationCheckDocuments;
   readonly corpus: Corpus;
+  readonly guidance: Guidance;
+  readonly researchRooms: ResearchRooms;
 
   private readonly transport: Transport;
 
@@ -151,6 +155,8 @@ export class Klaracase {
     this.citationCheckDocuments = new CitationCheckDocuments(transport, sleep, now);
     this.citationChecks = new CitationChecks(transport, this.citationCheckDocuments);
     this.corpus = new Corpus(transport);
+    this.guidance = new Guidance(transport);
+    this.researchRooms = new ResearchRooms(transport);
   }
 
   /**

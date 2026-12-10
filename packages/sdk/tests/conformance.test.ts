@@ -156,8 +156,12 @@ async function invoke(client: Klaracase, sdk: ConformanceCase["sdk"]): Promise<u
       return client.decisions.citations(args["id"] as string, omit(args, "id"));
     case "norms.get":
       return client.norms.get(args["reference"] as string, omit(args, "reference"));
+    case "guidance.get":
+      return client.guidance.get(args["reference"] as string, omit(args, "reference"));
     case "datapackages.create":
       return client.datapackages.create(args as never);
+    case "research_rooms.create":
+      return client.researchRooms.create(args as never);
     case "citation_checks.create":
       return client.citationChecks.create(args as never);
     case "citation_checks.get":

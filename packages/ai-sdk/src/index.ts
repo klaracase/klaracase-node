@@ -1,6 +1,8 @@
 import {
   checkCitationsInputSchema,
+  createResearchRoomInputSchema,
   getDecisionInputSchema,
+  getGuidanceInputSchema,
   getNormInputSchema,
   searchDecisionsInputSchema,
 } from "@klaracase/sdk/schemas";
@@ -18,7 +20,7 @@ import * as z from "zod/mini";
 export type KlaracaseToolClient = ToolClient;
 
 export type { CallToolOptions, ToolBudget, ToolName } from "@klaracase/sdk/tools";
-/** The name of one of the four tools. */
+/** The name of one of the tools. */
 export type KlaracaseToolName = ToolName;
 
 /** Input schema of the `searchDecisions` tool. Mirrors `GET /decisions/search`. */
@@ -27,6 +29,11 @@ export const searchDecisionsInput: typeof searchDecisionsInputSchema = searchDec
 export const getDecisionInput: typeof getDecisionInputSchema = getDecisionInputSchema;
 /** Input schema of the `getNorm` tool. Mirrors `GET /norms/{reference}`. */
 export const getNormInput: typeof getNormInputSchema = getNormInputSchema;
+/** Input schema of the `getGuidance` tool. Mirrors `GET /guidance/{reference}`. */
+export const getGuidanceInput: typeof getGuidanceInputSchema = getGuidanceInputSchema;
+/** Input schema of the `createResearchRoom` tool. Mirrors `POST /research-rooms`. */
+export const createResearchRoomInput: typeof createResearchRoomInputSchema =
+  createResearchRoomInputSchema;
 /** Input schema of the `checkCitations` tool. Mirrors `POST /citation-checks` with `text`. */
 export const checkCitationsInput: typeof checkCitationsInputSchema = checkCitationsInputSchema;
 
@@ -37,7 +44,7 @@ export interface KlaracaseToolsOptions<K extends ToolName = ToolName> extends Pi
   CallToolOptions,
   "maxChars" | "budget" | "timeout" | "maxRetries" | "headers"
 > {
-  /** Names of the tools to return. Default: all four. */
+  /** Names of the tools to return. Default: all six. */
   tools?: readonly K[] | undefined;
 }
 
@@ -63,11 +70,13 @@ function inputSchemaOf<S extends z.ZodMiniType>(name: ToolName, schema: S) {
   });
 }
 
-/** The four tools, typed by the zod schemas of their input. */
+/** The tools, typed by the zod schemas of their input. */
 export interface KlaracaseTools {
   searchDecisions: Tool<z.infer<typeof searchDecisionsInputSchema>, unknown>;
   getDecision: Tool<z.infer<typeof getDecisionInputSchema>, unknown>;
   getNorm: Tool<z.infer<typeof getNormInputSchema>, unknown>;
+  getGuidance: Tool<z.infer<typeof getGuidanceInputSchema>, unknown>;
+  createResearchRoom: Tool<z.infer<typeof createResearchRoomInputSchema>, unknown>;
   checkCitations: Tool<z.infer<typeof checkCitationsInputSchema>, unknown>;
 }
 
@@ -91,6 +100,16 @@ function buildTools(client: ToolClient, options: CallToolOptions): KlaracaseTool
       description: definitionOf("getNorm").description,
       inputSchema: inputSchemaOf("getNorm", getNormInput),
       execute: async (input, { abortSignal }) => run("getNorm", input, abortSignal),
+    }),
+    getGuidance: tool({
+      description: definitionOf("getGuidance").description,
+      inputSchema: inputSchemaOf("getGuidance", getGuidanceInput),
+      execute: async (input, { abortSignal }) => run("getGuidance", input, abortSignal),
+    }),
+    createResearchRoom: tool({
+      description: definitionOf("createResearchRoom").description,
+      inputSchema: inputSchemaOf("createResearchRoom", createResearchRoomInput),
+      execute: async (input, { abortSignal }) => run("createResearchRoom", input, abortSignal),
     }),
     checkCitations: tool({
       description: definitionOf("checkCitations").description,

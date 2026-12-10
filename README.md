@@ -215,7 +215,9 @@ with `encrypted_pdf`. They throw `DocumentTimeoutError` when the time runs out.
 | `client.decisions.get(id, options)`                   | `GET /decisions/{id}`                 |
 | `client.decisions.citations(id, options)`             | `GET /decisions/{id}/citations`       |
 | `client.norms.get(reference, options)`                | `GET /norms/{reference}`              |
+| `client.guidance.get(reference, options)`             | `GET /guidance/{reference}`           |
 | `client.datapackages.create({ ids, ... })`            | `POST /datapackages`                  |
+| `client.researchRooms.create(params)`                 | `POST /research-rooms`                |
 | `client.citationChecks.create({ text })`              | `POST /citation-checks`               |
 | `client.citationChecks.get(runId)`                    | `GET /citation-checks/{run}`          |
 | `client.citationCheckDocuments.upload(file, options)` | `POST /citation-check-documents`      |
@@ -466,7 +468,9 @@ Most calls cost credits. The organization of the token pays.
 
 - `decisions.search` and `search` cost 1 credit per distinct query and filter set per credit period; a repeat costs 0.
 - `decisions.get` costs 2 credits per decision per credit period; a repeat costs 0. `norms.get` is free within the daily statute allowance.
+- `guidance.get` costs 1 credit per letter or section per credit period (guidance set table of contents is free).
 - `decisions.citations` costs 3 credits. `datapackages.create` costs 1 credit per decision (up to 10 for 10 decisions).
+- `researchRooms.create` preview is free; storing uses plan room allowance, then 10 credits per room.
 - `citationChecks.create` costs `max(5, ceil(characters / 10000))` credits (5 credits up to 50,000 characters; 5 credits at the 20,000-character paste cap).
 - `corpus.coverage`, `corpus.facets`, uploads and reading a run or an upload are free.
 
@@ -584,7 +588,7 @@ const checked = z.parse(decisionSearchResponseSchema, JSON.parse(JSON.stringify(
 
 ## Tools for agents
 
-`@klaracase/sdk/tools` has four tool definitions and a dispatcher. It has no runtime dependency, so
+`@klaracase/sdk/tools` has six tool definitions and a dispatcher. It has no runtime dependency, so
 it works with any agent loop that takes JSON Schema tools: Anthropic, OpenAI, an MCP host, your own.
 
 ```ts
@@ -601,12 +605,14 @@ const definitions = tools.map((tool) => ({
 const result = await callTool(client, "getDecision", { id: "VIII ZR 271/17" });
 ```
 
-| Tool              | Calls                   | What `callTool` returns                                                                                                                |
-| ----------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `searchDecisions` | `decisions.search`      | the body                                                                                                                               |
-| `getDecision`     | `decisions.get`         | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
-| `getNorm`         | `norms.get`             | the body, with the norm text cut to `maxChars`                                                                                         |
-| `checkCitations`  | `citationChecks.create` | a slim run: `id`, `status`, `verdict_counts`, `unique_citations`, and per finding `id`, `canonical`, `verdict`, `raw_text` and offsets |
+| Tool                 | Calls                   | What `callTool` returns                                                                                                                |
+| -------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `searchDecisions`    | `decisions.search`      | the body                                                                                                                               |
+| `getDecision`        | `decisions.get`         | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
+| `getNorm`            | `norms.get`             | the body, with the norm text cut to `maxChars`                                                                                         |
+| `getGuidance`        | `guidance.get`          | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
+| `createResearchRoom` | `researchRooms.create`  | the body (preview or stored room)                                                                                                      |
+| `checkCitations`     | `citationChecks.create` | a slim run: `id`, `status`, `verdict_counts`, `unique_citations`, and per finding `id`, `canonical`, `verdict`, `raw_text` and offsets |
 
 `callTool(client, name, args, options)` takes `maxChars` (default 4000), `budget` and the request
 options `signal`, `timeout`, `maxRetries` and `headers`.
@@ -631,7 +637,7 @@ Read the `status` of a `checkCitations` result before you rely on its verdicts.
 
 ### Vercel AI SDK
 
-`@klaracase/ai-sdk` is a thin wrapper over these tools. It gives you the four tools in the shape that
+`@klaracase/ai-sdk` is a thin wrapper over these tools. It gives you the six tools in the shape that
 `generateText` and `streamText` take. The AI SDK abort signal cancels the request.
 
 ```ts

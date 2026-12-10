@@ -95,6 +95,12 @@ export const crossTypeSearchFiltersSchema = z.looseObject({
     described(z.int().check(z.gte(1), z.lte(10)), "Results per section. Default 5, at most 10."),
   ),
   bridge: z.optional(bridge),
+  types: z.optional(
+    described(
+      z.readonly(z.array(z.enum(["laws", "decisions", "guidance"]))),
+      "Sections to search. Default all three.",
+    ),
+  ),
 });
 
 /** Input of `search` (laws and decisions together). */
@@ -156,8 +162,13 @@ const jurisdictionDeEu = open(
   "Only used when the abbreviation is ambiguous.",
 );
 
+const asOfDate = z.optional(isoDate("Norm text as held on that day, YYYY-MM-DD."));
+
 /** Options of `GET /norms/{reference}`. */
-export const normGetOptionsSchema = z.looseObject({ jurisdiction: z.optional(jurisdictionDeEu) });
+export const normGetOptionsSchema = z.looseObject({
+  jurisdiction: z.optional(jurisdictionDeEu),
+  as_of: asOfDate,
+});
 
 /** Input of `norms.get`. */
 export const getNormInputSchema = z.looseObject({
@@ -166,6 +177,7 @@ export const getNormInputSchema = z.looseObject({
     "The norm as cited, for example § 535 BGB or Art. 6 DSGVO.",
   ),
   jurisdiction: z.optional(jurisdictionDeEu),
+  as_of: asOfDate,
 });
 
 /** Body of `POST /datapackages`. */
@@ -250,3 +262,106 @@ export const corpusFacetsOptionsSchema = z.looseObject(facetsShape);
 
 /** Input of `corpus.facets`. */
 export const listFacetsInputSchema = z.looseObject({ field: facetFieldSchema, ...facetsShape });
+
+const guidanceGetShape = {
+  section: z.optional(
+    described(
+      z.string(),
+      "Optional anchor inside a set the reference names whole, e.g. R 4.5 or Abschn. 3.1.",
+    ),
+  ),
+  max_chars: z.optional(
+    described(z.int().check(z.gte(500)), "Maximum characters of text. Minimum 500, default 40000."),
+  ),
+} as const;
+
+/** Options of `GET /guidance/{reference}`. */
+export const guidanceGetOptionsSchema = z.looseObject(guidanceGetShape);
+
+/** Input of `guidance.get`. */
+export const getGuidanceInputSchema = z.looseObject({
+  reference: described(
+    z.string().check(z.minLength(1)),
+    "One guidance citation, e.g. R 4.5 EStR, a gazette cite (BStBl) or guidance UUID.",
+  ),
+  ...guidanceGetShape,
+});
+
+const connectionKindSchema = open(
+  ["cites", "follows", "departs_from", "same_line", "applies_norm", "cites_norm"] as const,
+  "Connection kind.",
+);
+
+const connectionReasonCodeSchema = open(
+  [
+    "leading_decision",
+    "confirms_line",
+    "narrows",
+    "extends",
+    "opposite_view",
+    "legal_basis",
+  ] as const,
+  "Why the connection matters.",
+);
+
+const researchRoomConnectionSchema = z.looseObject({
+  from: described(z.string(), "One of the sources, as passed."),
+  to: described(z.string(), "Another of the sources, as passed."),
+  kind: connectionKindSchema,
+  reason_code: z.optional(connectionReasonCodeSchema),
+});
+
+const researchRoomGroupSchema = z.looseObject({
+  id: described(z.string(), 'A short slug, such as "line-1".'),
+  lead: z.optional(described(z.string(), "Optional: the leading member, one of members.")),
+  members: described(z.readonly(z.array(z.string())), "Sources of the room, as passed."),
+});
+
+const researchRoomCreateShape = {
+  question: described(
+    z.string().check(z.minLength(3), z.maxLength(500)),
+    "The user's question the room answers, in their words (3-500 characters).",
+  ),
+  sources: z.optional(
+    described(
+      z.readonly(z.array(z.string()).check(z.maxLength(40))),
+      "1-40 sources of the room, decisions, norms and guidance texts. At least one decision.",
+    ),
+  ),
+  name: z.optional(
+    described(z.nullable(z.string()), "Optional title the user typed for the room."),
+  ),
+  connections: z.optional(
+    described(
+      z.readonly(z.array(researchRoomConnectionSchema).check(z.maxLength(120))),
+      "At most 120 connections you found meaningful.",
+    ),
+  ),
+  order: z.optional(
+    described(z.enum(["time", "court", "group"]), "Optional: how the room orders its sources."),
+  ),
+  groups: z.optional(
+    described(
+      z.readonly(z.array(researchRoomGroupSchema).check(z.maxLength(12))),
+      "Optional, at most 12: lines of case law.",
+    ),
+  ),
+  curate: z.optional(
+    described(
+      z.enum(["passed", "auto"]),
+      '"passed" (default): you pass the connections. "auto": klaracase selects the sources.',
+    ),
+  ),
+  confirmed: z.optional(
+    described(
+      z.boolean(),
+      "false (default): a preview that stores and charges nothing. true: store the room.",
+    ),
+  ),
+} as const;
+
+/** Body of `POST /research-rooms`. */
+export const researchRoomCreateParamsSchema = z.looseObject(researchRoomCreateShape);
+
+/** Input of `researchRooms.create`. */
+export const createResearchRoomInputSchema = z.looseObject(researchRoomCreateShape);

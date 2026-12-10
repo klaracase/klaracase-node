@@ -61,4 +61,6 @@ export type * from "./resources/datapackages.js";
 export type * from "./resources/citation-checks.js";
 export type * from "./resources/citation-check-documents.js";
 export type * from "./resources/corpus.js";
+export type * from "./resources/guidance.js";
+export type * from "./resources/research-rooms.js";
 export type * from "./inputs.js";

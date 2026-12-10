@@ -11,7 +11,9 @@ import type {
   DecisionResponse,
   DecisionSearchResponse,
   DocumentReceipt,
+  GuidanceResponse,
   NormResponse,
+  ResearchRoomResponse,
 } from "../src/index.js";
 import {
   citationCheckRunKeys,
@@ -23,7 +25,9 @@ import {
   decisionKeys,
   decisionSearchKeys,
   documentReceiptKeys,
+  guidanceKeys,
   normKeys,
+  researchRoomKeys,
   undeclaredKeys,
 } from "./helpers/key-manifest.js";
 
@@ -37,7 +41,9 @@ import decisionsSearch from "./fixtures/examples/decisions.search.json";
 import decisionsShow from "./fixtures/examples/decisions.show.json";
 import documentsShow from "./fixtures/examples/citation-check-documents.show.json";
 import documentsStore from "./fixtures/examples/citation-check-documents.store.json";
+import guidanceShow from "./fixtures/examples/guidance.show.json";
 import normsShow from "./fixtures/examples/norms.show.json";
+import researchRoomsStore from "./fixtures/examples/research-rooms.store.json";
 import crossTypeSearch from "./fixtures/examples/search.json";
 
 import bodyCoverageNotMetered from "./fixtures/conformance/bodies/corpus.coverage.not_metered.json";
@@ -80,7 +86,9 @@ describe("example bodies fit the response types", () => {
     expectTypeOf(decisionsCitations).toExtend<Widen<DecisionCitationsResponse>>();
     expectTypeOf(decisionsSearch).toExtend<Widen<DecisionSearchResponse>>();
     expectTypeOf(decisionsShow).toExtend<Widen<DecisionResponse>>();
+    expectTypeOf(guidanceShow).toExtend<Widen<GuidanceResponse>>();
     expectTypeOf(normsShow).toExtend<Widen<NormResponse>>();
+    expectTypeOf(researchRoomsStore).toExtend<Widen<ResearchRoomResponse>>();
     expectTypeOf(crossTypeSearch).toExtend<Widen<CrossTypeSearchResponse>>();
   });
 
@@ -125,7 +133,9 @@ const samples: Sample[] = [
   { file: "examples/decisions.citations", body: decisionsCitations, keys: decisionCitationsKeys },
   { file: "examples/decisions.search", body: decisionsSearch, keys: decisionSearchKeys },
   { file: "examples/decisions.show", body: decisionsShow, keys: decisionKeys },
+  { file: "examples/guidance.show", body: guidanceShow, keys: guidanceKeys },
   { file: "examples/norms.show", body: normsShow, keys: normKeys },
+  { file: "examples/research-rooms.store", body: researchRoomsStore, keys: researchRoomKeys },
   { file: "examples/search", body: crossTypeSearch, keys: crossTypeSearchKeys },
   {
     file: "conformance/bodies/corpus.coverage.not_metered",

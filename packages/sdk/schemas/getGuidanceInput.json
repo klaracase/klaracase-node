@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One guidance citation, e.g. R 4.5 EStR, a gazette cite (BStBl) or guidance UUID."
+    },
+    "section": {
+      "type": "string",
+      "description": "Optional anchor inside a set the reference names whole, e.g. R 4.5 or Abschn. 3.1."
+    },
+    "max_chars": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 9007199254740991,
+      "description": "Maximum characters of text. Minimum 500, default 40000."
+    }
+  },
+  "required": [
+    "reference"
+  ],
+  "additionalProperties": false,
+  "title": "getGuidanceInput"
+}

@@ -2,14 +2,18 @@ import { asSchema } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import {
   checkCitationsInput,
+  createResearchRoomInput,
   getDecisionInput,
+  getGuidanceInput,
   getNormInput,
   klaracaseTools,
   searchDecisionsInput,
   type KlaracaseToolClient,
 } from "../src/index.js";
 import decisionExample from "../../sdk/tests/fixtures/examples/decisions.show.json";
+import guidanceExample from "../../sdk/tests/fixtures/examples/guidance.show.json";
 import normExample from "../../sdk/tests/fixtures/examples/norms.show.json";
+import researchRoomsExample from "../../sdk/tests/fixtures/examples/research-rooms.store.json";
 import runExample from "../../sdk/tests/fixtures/examples/citation-checks.show.json";
 import searchExample from "../../sdk/tests/fixtures/examples/decisions.search.json";
 
@@ -17,13 +21,17 @@ function mockClient() {
   const search = vi.fn(async (..._args: unknown[]) => searchExample);
   const getDecision = vi.fn(async (..._args: unknown[]) => decisionExample);
   const getNorm = vi.fn(async (..._args: unknown[]) => normExample);
+  const getGuidance = vi.fn(async (..._args: unknown[]) => guidanceExample);
+  const createRoom = vi.fn(async (..._args: unknown[]) => researchRoomsExample);
   const create = vi.fn(async (..._args: unknown[]) => runExample);
   const client = {
     decisions: { search, get: getDecision },
     norms: { get: getNorm },
+    guidance: { get: getGuidance },
+    researchRooms: { create: createRoom },
     citationChecks: { create },
   } as unknown as KlaracaseToolClient;
-  return { client, search, getDecision, getNorm, create };
+  return { client, search, getDecision, getNorm, getGuidance, createRoom, create };
 }
 
 const callOptions = { toolCallId: "call-1", messages: [] };
@@ -50,6 +58,8 @@ describe("input schemas", () => {
     expect(searchDecisionsInput.safeParse({ query: "Untreue", limit: 50 }).success).toBe(false);
     expect(getDecisionInput.safeParse({ id: "1 StR 185/01", max_chars: 100 }).success).toBe(false);
     expect(getNormInput.safeParse({ jurisdiction: "DE" }).success).toBe(false);
+    expect(getGuidanceInput.safeParse({ reference: "" }).success).toBe(false);
+    expect(createResearchRoomInput.safeParse({ question: "ab" }).success).toBe(false);
     expect(checkCitationsInput.safeParse({ text: "too short" }).success).toBe(false);
     expect(checkCitationsInput.safeParse({ text: "x".repeat(20001) }).success).toBe(false);
   });
@@ -66,11 +76,13 @@ describe("input schemas", () => {
 });
 
 describe("klaracaseTools", () => {
-  it("returns all four tools with descriptions and JSON Schema the AI SDK can read", async () => {
+  it("returns all six tools with descriptions and JSON Schema the AI SDK can read", async () => {
     const tools = klaracaseTools(mockClient().client);
     expect(Object.keys(tools).sort()).toEqual([
       "checkCitations",
+      "createResearchRoom",
       "getDecision",
+      "getGuidance",
       "getNorm",
       "searchDecisions",
     ]);
@@ -168,5 +180,21 @@ describe("klaracaseTools", () => {
       norm: { text: string };
     };
     expect(Array.from(result.norm.text).length).toBeLessThanOrEqual(500);
+  });
+
+  it("executes getGuidance and createResearchRoom", async () => {
+    const { client, getGuidance, createRoom } = mockClient();
+    const tools = klaracaseTools(client);
+    await tools.getGuidance.execute?.({ reference: "R 4.5 EStR" }, callOptions);
+    expect(getGuidance).toHaveBeenCalledWith("R 4.5 EStR", { max_chars: 4000 }, expect.anything());
+
+    await tools.createResearchRoom.execute?.(
+      { question: "Wann kündigen?", confirmed: false },
+      callOptions,
+    );
+    expect(createRoom).toHaveBeenCalledWith(
+      { question: "Wann kündigen?", confirmed: false },
+      expect.anything(),
+    );
   });
 });

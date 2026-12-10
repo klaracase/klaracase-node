@@ -45,6 +45,15 @@
             "credits_at_rate"
           ],
           "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
