@@ -133,9 +133,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -342,9 +342,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -669,9 +669,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -1042,9 +1042,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -1504,9 +1504,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -1723,9 +1723,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -2003,9 +2003,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -2307,9 +2307,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### retryAfterSeconds
 
@@ -2516,9 +2516,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -2731,9 +2731,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -2946,9 +2946,9 @@ Seconds to wait: the body value, else the `Retry-After` header, else `null`.
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -3183,9 +3183,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -3392,9 +3392,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -3601,9 +3601,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -3869,9 +3869,9 @@ value is not a date. The raw string is `resets_at`.
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -4106,9 +4106,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 
@@ -4322,9 +4322,9 @@ When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached
 
 > `readonly` **retryable**: `boolean`
 
-True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-other 5xx, or a transport error. False for every other 4xx. The client already retried
-`maxRetries` times before it threw.
+True when sending the same request again later can succeed: a 429 (except the daily
+`volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
 
 ###### Inherited from
 

@@ -161,7 +161,7 @@ describe("HTTP errors", () => {
     expect(error.resets_at).toBe("2026-11-02T00:00:00+01:00");
     expect(error.retryAfterSeconds).toBe(41230);
     expect((error as RateLimitError).retry_after_seconds).toBe(41230);
-    expect(error.retryable).toBe(true);
+    expect(error.retryable).toBe(false);
   });
 
   it("takes retryAfterSeconds from the Retry-After header when the body names none", async () => {
@@ -171,6 +171,7 @@ describe("HTTP errors", () => {
     );
     expect(error.retryAfterSeconds).toBe(7);
     expect((error as RateLimitError).retry_after_seconds).toBe(7);
+    expect(error.retryable).toBe(true);
   });
 
   it("marks 402 and 422 as not retryable and transport errors as retryable", () => {

@@ -404,6 +404,7 @@ describe("API release 0.122.0 operations and parameters", () => {
           cap: 60,
           resets_at: "2026-12-11T00:00:00+01:00",
           retryAfterSeconds: 1,
+          retryable: false,
         });
         expect(mock.requests).toHaveLength(1);
       },

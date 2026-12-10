@@ -130,9 +130,9 @@ export class KlaracaseError extends Error {
   /** When the cap resets, an ISO 8601 time, for `volume_cap` and `token_limit_reached`. */
   readonly resets_at: string | undefined;
   /**
-   * True when sending the same request again later can succeed: a 429 (wait first), a 503, any
-   * other 5xx, or a transport error. False for every other 4xx. The client already retried
-   * `maxRetries` times before it threw.
+   * True when sending the same request again later can succeed: a 429 (except the daily
+   * `volume_cap` and `statute_cap`), a 503, any other 5xx, or a transport error. False for every
+   * other 4xx and daily caps. The client already retried `maxRetries` times before it threw.
    */
   readonly retryable: boolean;
   /** Seconds the server asked you to wait: the body value, else `Retry-After`, else `null`. */
@@ -157,7 +157,7 @@ export class KlaracaseError extends Error {
     this.resets_at = stringOrUndefined(this.extra["resets_at"]);
     this.retryAfterSeconds =
       numberOrUndefined(this.extra["retry_after_seconds"]) ?? init.retry_after_seconds ?? null;
-    this.retryable = isRetryableStatus(this.status, this instanceof TransportError);
+    this.retryable = isRetryableStatus(this.status, this.code, this instanceof TransportError);
   }
 
   /**
@@ -491,8 +491,13 @@ function stringOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-function isRetryableStatus(status: number | null, isTransport: boolean): boolean {
+function isRetryableStatus(
+  status: number | null,
+  code: ErrorCode | null,
+  isTransport: boolean,
+): boolean {
   if (isTransport) return true;
   if (status === null) return false;
+  if (status === 429 && (code === "volume_cap" || code === "statute_cap")) return false;
   return status === 429 || status >= 500;
 }
