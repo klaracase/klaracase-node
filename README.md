@@ -678,7 +678,7 @@ This SDK follows [semantic versioning](https://semver.org), with the usual 0.x r
 
 ## Stability and privacy
 
-This SDK is 0.x and tracks API release 0.96.0.
+This SDK is 0.x and tracks API release 0.122.0.
 
 The SDK sends no telemetry. The only thing it adds to a request is the User-Agent header
 `klaracase-node/<version> <runtime>/<version>`, for example `klaracase-node/0.1.0 node/22.12.0`.

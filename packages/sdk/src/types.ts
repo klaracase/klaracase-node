@@ -136,6 +136,8 @@ export interface Credits {
   included?: boolean | undefined;
   /** Name of the plan allowance covering the call. */
   covered_by?: string | null | undefined;
+  /** Refinements remaining in the current query window. */
+  refinements_left?: number | null | undefined;
 }
 
 /** Keys that every operation body carries. */

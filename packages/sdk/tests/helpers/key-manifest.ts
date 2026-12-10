@@ -55,6 +55,7 @@ const envelope = {
     api_budget: { cents: L, rate_cents_per_credit: L, credits_at_rate: L },
     included: L,
     covered_by: L,
+    refinements_left: L,
   },
   ignored_parameters: L,
 } as const;

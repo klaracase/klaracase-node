@@ -54,6 +54,12 @@
             "string",
             "null"
           ]
+        },
+        "refinements_left": {
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [

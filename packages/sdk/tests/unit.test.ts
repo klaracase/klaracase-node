@@ -373,18 +373,22 @@ describe("API release 0.122.0 operations and parameters", () => {
     );
   });
 
-  it("statute_cap 429 is not retried", async () => {
+  it("statute_cap 429 is not retried even with a short retry_after_seconds", async () => {
     await withMock(
       [
         {
           status: 429,
-          headers: { "content-type": "application/problem+json" },
+          headers: { "content-type": "application/problem+json", "retry-after": "1" },
           bodyText: JSON.stringify({
             type: "https://klaracase.de/docs/api/errors#statute_cap",
             title: "Daily statute allowance reached",
             status: 429,
             detail: "The daily statute allowance is used up.",
             code: "statute_cap",
+            scope: "user",
+            cap: 60,
+            resets_at: "2026-12-11T00:00:00+01:00",
+            retry_after_seconds: 1,
           }),
         },
       ],
@@ -397,6 +401,9 @@ describe("API release 0.122.0 operations and parameters", () => {
         await expect(client.norms.get("§ 535 BGB")).rejects.toMatchObject({
           status: 429,
           code: "statute_cap",
+          cap: 60,
+          resets_at: "2026-12-11T00:00:00+01:00",
+          retryAfterSeconds: 1,
         });
         expect(mock.requests).toHaveLength(1);
       },

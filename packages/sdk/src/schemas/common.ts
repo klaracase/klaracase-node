@@ -55,6 +55,7 @@ export const creditsSchema = z.looseObject({
   api_budget: z.optional(apiBudgetSchema),
   included: z.optional(z.boolean()),
   covered_by: z.optional(nullableString),
+  refinements_left: z.optional(nullableNumber),
 });
 
 /** Keys that every operation body carries. */
