@@ -1,7 +1,7 @@
 # Klaracase for TypeScript and Node.js
 
-The official client for the [Klaracase](https://klaracase.de) REST API. Klaracase holds German
-court decisions and German statutes, linked by a citation graph.
+The official client for the [klaracase](https://klaracase.de) REST API. klaracase indexes and
+structures public German court decisions and federal statutes into a resolved Legal Discovery Graph.
 
 Klaracase covers German law only. It is a research tool. It gives no legal advice and does not
 replace a lawyer's review. A `not_found` verdict means the citation was not found in the corpus; it
