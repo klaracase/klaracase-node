@@ -2160,6 +2160,10 @@ release, request duration). Errors extend `KlaracaseError`.
 
 > `readonly` **norms**: [`Norms`](#norms-1)
 
+###### referenceValues
+
+> `readonly` **referenceValues**: [`ReferenceValues`](#referencevalues-1)
+
 ###### researchRooms
 
 > `readonly` **researchRooms**: [`ResearchRooms`](#researchrooms-1)
@@ -2368,7 +2372,7 @@ to `instanceof` when your app may load the ESM and the CJS build, or two version
 
 #### Norms
 
-Read the text of statute norms. Reach it as `client.norms`.
+Read the text of statute and interstate treaty norms. Reach it as `client.norms`.
 
 ##### Methods
 
@@ -2376,7 +2380,9 @@ Read the text of statute norms. Reach it as `client.norms`.
 
 > **get**(`reference`, `options?`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`NormResponse`](#normresponse)\>\>
 
-Read the current text of one norm, for example `§ 535 BGB` or `Art. 6 DSGVO`. Free within the daily statute allowance.
+Read the current text of one federal, EU or interstate treaty (Staatsvertrag) norm, for
+example `§ 535 BGB`, `Art. 6 DSGVO` or `§ 4 GlüStV 2021`. Free within the daily statute
+allowance.
 
 ###### Parameters
 
@@ -2400,7 +2406,9 @@ Read the current text of one norm, for example `§ 535 BGB` or `Art. 6 DSGVO`. F
 
 #### NotFoundError
 
-404.
+404. On norm lookups (`GET /norms/{reference}`), `detail_code` may explain why a norm was not
+found: `statute_unknown`, `section_unknown`, `state_law_out_of_scope`, or for interstate
+treaties `edition_unknown`, `treaty_copy_unavailable`, `treaty_version_not_held`.
 
 ##### Extends
 
@@ -2422,7 +2430,7 @@ Read the current text of one norm, for example `§ 535 BGB` or `Art. 6 DSGVO`. F
 
 [`NotFoundError`](#notfounderror)
 
-###### Inherited from
+###### Overrides
 
 [`KlaracaseError`](#klaracaseerror).[`constructor`](#constructor-9)
 
@@ -2473,6 +2481,12 @@ The size of the cap, for `volume_cap`, and the credit limit of the key for `toke
 ###### Inherited from
 
 [`KlaracaseError`](#klaracaseerror).[`detail`](#detail-7)
+
+###### detail\_code
+
+> `readonly` **detail\_code**: [`NormNotFoundDetailCode`](#normnotfounddetailcode) \| `undefined`
+
+Machine-readable sub-code from `detail_code`, when present on a 404 problem body.
 
 ###### extra
 
@@ -3034,6 +3048,61 @@ to `instanceof` when your app may load the ESM and the CJS build, or two version
 ###### Inherited from
 
 [`KlaracaseError`](#klaracaseerror).[`is`](#is-8)
+
+***
+
+#### ReferenceValues
+
+Read structured legal reference tables, such as the KBA Tatbestandskatalog (BT-KAT-OWI).
+Free of credits. Reach it as `client.referenceValues`.
+
+##### Methods
+
+###### getTatbestandskatalog()
+
+> **getTatbestandskatalog**(`tbnr`, `options?`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`TatbestandResponse`](#tatbestandresponse)\>\>
+
+Read one entry from the KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI) by its 6-digit
+Tatbestandsnummer (TBNR). Free (0 credits).
+
+###### Parameters
+
+###### tbnr
+
+`string`
+
+###### options?
+
+[`TatbestandGetOptions`](#tatbestandgetoptions) = `{}`
+
+###### request?
+
+[`RequestOptions`](#requestoptions)
+
+###### Returns
+
+`Promise`\<[`WithMeta`](#withmeta)\<[`TatbestandResponse`](#tatbestandresponse)\>\>
+
+###### searchTatbestandskatalog()
+
+> **searchTatbestandskatalog**(`params`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`TatbestandSearchResponse`](#tatbestandsearchresponse)\>\>
+
+Search the KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI) by 6-digit TBNR or German
+keyword or norm query. Free (0 credits).
+
+###### Parameters
+
+###### params
+
+[`TatbestandSearchParams`](#tatbestandsearchparams)
+
+###### request?
+
+[`RequestOptions`](#requestoptions)
+
+###### Returns
+
+`Promise`\<[`WithMeta`](#withmeta)\<[`TatbestandSearchResponse`](#tatbestandsearchresponse)\>\>
 
 ***
 
@@ -4482,6 +4551,8 @@ Keys that every operation body carries.
 - [`CorpusCoverageResponse`](#corpuscoverageresponse)
 - [`CorpusFacetsResponse`](#corpusfacetsresponse)
 - [`GuidanceResponse`](#guidanceresponse)
+- [`TatbestandSearchResponse`](#tatbestandsearchresponse)
+- [`TatbestandResponse`](#tatbestandresponse)
 - [`ResearchRoomResponse`](#researchroomresponse)
 
 ##### Properties
@@ -4998,6 +5069,8 @@ Arguments of `GET /corpus/coverage`.
 
 > `optional` **branch?**: `"ordentlich"` \| `"verwaltung"` \| `"sozial"` \| `"arbeit"` \| `"finanz"` \| `"verfassung"` \| `"patent"` \| `"unbekannt"`
 
+Scope the report to one Gerichtsbarkeit slug. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal.
+
 ###### top?
 
 > `optional` **top?**: `number`
@@ -5410,17 +5483,25 @@ A date range for which the corpus is known to be complete or not.
 
 > **label**: `string`
 
-###### note
+###### ~~note~~
 
 > **note**: `string`
+
+###### Deprecated
+
+Always empty since API 0.125.0.
 
 ###### ocr
 
 > **ocr**: `boolean`
 
-###### sources
+###### ~~sources~~
 
 > **sources**: `string`[]
+
+###### Deprecated
+
+Always empty since API 0.125.0.
 
 ###### until
 
@@ -5975,6 +6056,8 @@ Filters of `GET /search`. `query` is the first argument of the method.
 
 > `optional` **branch?**: `"ordentlich"` \| `"verwaltung"` \| `"sozial"` \| `"arbeit"` \| `"finanz"` \| `"verfassung"` \| `"patent"` \| `"unbekannt"`
 
+Court jurisdiction (Gerichtsbarkeit), not a legal subject area. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`.
+
 ###### bridge?
 
 > `optional` **bridge?**: `boolean`
@@ -5985,7 +6068,7 @@ Filters of `GET /search`. `query` is the first argument of the method.
 
 ###### cited\_statutes?
 
-> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"`)[]
+> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"` \| `"FeV"` \| `"StVZO"` \| `"FZV"` \| `"PflVG"` \| `"BKatV"` \| `"KfzPflVV"`)[]
 
 ###### court?
 
@@ -6045,6 +6128,8 @@ Input of `search`: the query and its filters.
 
 > `optional` **branch?**: `"ordentlich"` \| `"verwaltung"` \| `"sozial"` \| `"arbeit"` \| `"finanz"` \| `"verfassung"` \| `"patent"` \| `"unbekannt"`
 
+Court jurisdiction (Gerichtsbarkeit), not a legal subject area. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`.
+
 ###### Inherited from
 
 [`CrossTypeSearchFilters`](#crosstypesearchfilters).[`branch`](#branch-3)
@@ -6067,7 +6152,7 @@ Input of `search`: the query and its filters.
 
 ###### cited\_statutes?
 
-> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"`)[]
+> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"` \| `"FeV"` \| `"StVZO"` \| `"FZV"` \| `"PflVG"` \| `"BKatV"` \| `"KfzPflVV"`)[]
 
 ###### Inherited from
 
@@ -6867,6 +6952,8 @@ Filters of `GET /decisions/search`. `query` is the first argument of the method.
 
 > `optional` **branch?**: `"ordentlich"` \| `"verwaltung"` \| `"sozial"` \| `"arbeit"` \| `"finanz"` \| `"verfassung"` \| `"patent"` \| `"unbekannt"`
 
+Court jurisdiction (Gerichtsbarkeit), not a legal subject area. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`.
+
 ###### bridge?
 
 > `optional` **bridge?**: `boolean`
@@ -6881,7 +6968,7 @@ One canonical statute token, for example `§ 906 BGB`.
 
 ###### cited\_statutes?
 
-> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"`)[]
+> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"` \| `"FeV"` \| `"StVZO"` \| `"FZV"` \| `"PflVG"` \| `"BKatV"` \| `"KfzPflVV"`)[]
 
 Any section of these statutes. Sent as `cited_statutes[]=A&cited_statutes[]=B`.
 
@@ -7521,7 +7608,7 @@ Optional YYYY-MM-DD date to read the norm text as held on that day.
 
 ###### Inherited from
 
-[`NormGetOptions`](#normgetoptions).[`as_of`](#as_of-3)
+[`NormGetOptions`](#normgetoptions).[`as_of`](#as_of-4)
 
 ###### jurisdiction?
 
@@ -7538,6 +7625,34 @@ Optional YYYY-MM-DD date to read the norm text as held on that day.
 > **reference**: `string`
 
 The norm as cited, for example `§ 535 BGB` or `Art. 6 DSGVO`.
+
+***
+
+#### GetTatbestandInput
+
+Input of `referenceValues.getTatbestandskatalog`: the 6-digit TBNR and options.
+
+##### Extends
+
+- [`TatbestandGetOptions`](#tatbestandgetoptions)
+
+##### Properties
+
+###### as\_of?
+
+> `optional` **as\_of?**: `string`
+
+Optional `YYYY-MM-DD` date (not in the future): return the entry valid on that date instead of today.
+
+###### Inherited from
+
+[`TatbestandGetOptions`](#tatbestandgetoptions).[`as_of`](#as_of-6)
+
+###### tbnr
+
+> **tbnr**: `string`
+
+6-digit Tatbestandsnummer (TBNR), e.g. `"137618"`.
 
 ***
 
@@ -8135,7 +8250,7 @@ Present when the call sent arguments the server does not know.
 
 ###### law\_level
 
-> **law\_level**: [`Open`](#open)\<`"EU"` \| `"BUND"`\> \| `null`
+> **law\_level**: [`Open`](#open)\<`"EU"` \| `"BUND"` \| `"LAND"`\> \| `null`
 
 ###### official\_name
 
@@ -8159,7 +8274,7 @@ Present when the call sent arguments the server does not know.
 
 ###### upstream\_status
 
-> **upstream\_status**: [`Open`](#open)\<`"confirmed"`\> \| `null`
+> **upstream\_status**: [`Open`](#open)\<`"confirmed"` \| `"unchecked"`\> \| `null`
 
 ###### links
 
@@ -8215,7 +8330,7 @@ Present when the call sent arguments the server does not know.
 
 ###### lifecycle
 
-> **lifecycle**: [`Open`](#open)\<`"current"`\> \| `null`
+> **lifecycle**: [`Open`](#open)\<`"current"` \| `"superseded"` \| `"repealed"` \| `"unconfirmed"`\> \| `null`
 
 ###### number
 
@@ -8277,6 +8392,12 @@ Present when the call sent arguments the server does not know.
 
 > **scope**: [`Open`](#open)\<`"user"`\>
 
+###### treaty?
+
+> `optional` **treaty?**: [`NormTreaty`](#normtreaty)
+
+Present only when the served norm belongs to an interstate treaty (Staatsvertrag).
+
 ###### version
 
 > **version**: `object`
@@ -8295,7 +8416,7 @@ Present when the call sent arguments the server does not know.
 
 ###### last\_amendment\_date\_basis
 
-> **last\_amendment\_date\_basis**: [`Open`](#open)\<`"source_stand"`\> \| `null`
+> **last\_amendment\_date\_basis**: [`Open`](#open)\<`"source_stand"` \| `"treaty_version"`\> \| `null`
 
 ###### source\_fetched\_at
 
@@ -8312,6 +8433,323 @@ Present when the call sent arguments the server does not know.
 ###### text\_held\_until?
 
 > `optional` **text\_held\_until?**: `string` \| `null`
+
+***
+
+#### NormTreaty
+
+Interstate treaty (Staatsvertrag) disclosure block on `GET /norms/{reference}`. Present only
+when the served norm belongs to an interstate treaty; absent on federal and EU norms.
+
+##### Properties
+
+###### date\_used
+
+> **date\_used**: `string`
+
+###### edition
+
+> **edition**: [`NormTreatyEdition`](#normtreatyedition-1)
+
+###### edition\_selected\_by
+
+> **edition\_selected\_by**: [`Open`](#open)\<`"date"` \| `"citation"` \| `"only_edition_holding_provision"`\>
+
+###### implementing\_laws\_note
+
+> **implementing\_laws\_note**: `string` \| `null`
+
+###### key
+
+> **key**: `string`
+
+###### other\_editions
+
+> **other\_editions**: [`NormTreatyOtherEdition`](#normtreatyotheredition)[]
+
+###### provision\_note
+
+> **provision\_note**: `string` \| `null`
+
+###### reading
+
+> **reading**: [`Open`](#open)\<`"unofficial_consolidated_reading"`\>
+
+###### reading\_notice
+
+> **reading\_notice**: `string`
+
+###### served\_copy
+
+> **served\_copy**: [`NormTreatyServedCopy`](#normtreatyservedcopy)
+
+###### version
+
+> **version**: [`NormTreatyVersion`](#normtreatyversion-1)
+
+###### version\_key
+
+> **version\_key**: `string`
+
+###### wording\_note
+
+> **wording\_note**: `string` \| `null`
+
+###### wording\_uncertain
+
+> **wording\_uncertain**: `boolean`
+
+###### work
+
+> **work**: [`NormTreatyWork`](#normtreatywork-1)
+
+***
+
+#### NormTreatyEdition
+
+Edition metadata for an interstate treaty (Staatsvertrag).
+
+##### Properties
+
+###### in\_force\_from
+
+> **in\_force\_from**: `string`
+
+###### in\_force\_until
+
+> **in\_force\_until**: `string` \| `null`
+
+###### instrument
+
+> **instrument**: [`NormTreatyInstrument`](#normtreatyinstrument)
+
+###### key
+
+> **key**: `string`
+
+###### label
+
+> **label**: `string`
+
+###### lands
+
+> **lands**: [`NormTreatyLand`](#normtreatyland)[]
+
+###### lifecycle
+
+> **lifecycle**: [`Open`](#open)\<`"current"` \| `"superseded"` \| `"repealed"`\>
+
+###### official\_title
+
+> **official\_title**: `string`
+
+###### related\_instruments
+
+> **related\_instruments**: [`NormTreatyRelatedInstrument`](#normtreatyrelatedinstrument)[]
+
+###### stand
+
+> **stand**: [`NormTreatyStand`](#normtreatystand) \| `null`
+
+***
+
+#### NormTreatyInstrument
+
+Publishing or amending treaty instrument metadata.
+
+##### Properties
+
+###### gazette\_note
+
+> **gazette\_note**: `string` \| `null`
+
+###### gazette\_reference
+
+> **gazette\_reference**: `string` \| `null`
+
+###### signed\_note
+
+> **signed\_note**: `string` \| `null`
+
+###### signed\_on
+
+> **signed\_on**: `string` \| `null`
+
+###### title
+
+> **title**: `string`
+
+***
+
+#### NormTreatyLand
+
+Participating Land ratification, approval law and gazette citation for a treaty edition.
+
+##### Properties
+
+###### approval
+
+> **approval**: `string` \| `null`
+
+###### gazette\_reference
+
+> **gazette\_reference**: `string` \| `null`
+
+###### in\_force\_from
+
+> **in\_force\_from**: `string` \| `null`
+
+###### notice
+
+> **notice**: `string` \| `null`
+
+###### state\_code
+
+> **state\_code**: `string`
+
+###### status
+
+> **status**: [`Open`](#open)\<`"not_found"` \| `"official"` \| `"lead"`\> \| `null`
+
+***
+
+#### NormTreatyOtherEdition
+
+Another edition of the same interstate treaty work.
+
+##### Properties
+
+###### edition
+
+> **edition**: `string`
+
+###### holds\_provision
+
+> **holds\_provision**: `boolean`
+
+###### in\_force\_from
+
+> **in\_force\_from**: `string`
+
+###### in\_force\_until
+
+> **in\_force\_until**: `string` \| `null`
+
+###### label
+
+> **label**: `string`
+
+###### lifecycle
+
+> **lifecycle**: [`Open`](#open)\<`"current"` \| `"superseded"` \| `"repealed"`\>
+
+***
+
+#### NormTreatyRelatedInstrument
+
+An amending treaty associated with a treaty edition.
+
+##### Properties
+
+###### in\_force\_from?
+
+> `optional` **in\_force\_from?**: `string` \| `null`
+
+###### note?
+
+> `optional` **note?**: `string` \| `null`
+
+###### signed?
+
+> `optional` **signed?**: `string` \| `null`
+
+###### title
+
+> **title**: `string`
+
+***
+
+#### NormTreatyServedCopy
+
+Reference Land portal copy from which an interstate treaty text was read.
+
+##### Properties
+
+###### pinned\_as
+
+> **pinned\_as**: [`Open`](#open)\<`"reference_land"` \| `"provision_exception"`\>
+
+###### retrieved\_at
+
+> **retrieved\_at**: `string` \| `null`
+
+###### source\_url
+
+> **source\_url**: `string` \| `null`
+
+###### state\_code
+
+> **state\_code**: `string` \| `null`
+
+###### valid\_from
+
+> **valid\_from**: `string` \| `null`
+
+###### valid\_to
+
+> **valid\_to**: `string` \| `null`
+
+***
+
+#### NormTreatyStand
+
+Latest amending treaty reflected in a treaty edition.
+
+##### Properties
+
+###### in\_force\_from
+
+> **in\_force\_from**: `string` \| `null`
+
+###### instrument
+
+> **instrument**: `string`
+
+***
+
+#### NormTreatyVersion
+
+Effective date slice of a served treaty provision version.
+
+##### Properties
+
+###### from
+
+> **from**: `string`
+
+###### until
+
+> **until**: `string` \| `null`
+
+***
+
+#### NormTreatyWork
+
+Treaty work metadata inside a `NormTreaty` block.
+
+##### Properties
+
+###### abbreviation
+
+> **abbreviation**: `string`
+
+###### key
+
+> **key**: `string`
+
+###### title
+
+> **title**: `string`
 
 ***
 
@@ -8888,6 +9326,8 @@ Input of `decisions.search`: the query and its filters.
 
 > `optional` **branch?**: `"ordentlich"` \| `"verwaltung"` \| `"sozial"` \| `"arbeit"` \| `"finanz"` \| `"verfassung"` \| `"patent"` \| `"unbekannt"`
 
+Court jurisdiction (Gerichtsbarkeit), not a legal subject area. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`.
+
 ###### Inherited from
 
 [`DecisionSearchFilters`](#decisionsearchfilters).[`branch`](#branch-5)
@@ -8914,7 +9354,7 @@ One canonical statute token, for example `§ 906 BGB`.
 
 ###### cited\_statutes?
 
-> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"`)[]
+> `optional` **cited\_statutes?**: readonly (`"StGB"` \| `"StPO"` \| `"InsO"` \| `"DSGVO"` \| `"GDPR"` \| `"BDSG"` \| `"BauGB"` \| `"BBauG"` \| `"BauNVO"` \| `"StVG"` \| `"StVO"` \| `"FeV"` \| `"StVZO"` \| `"FZV"` \| `"PflVG"` \| `"BKatV"` \| `"KfzPflVV"`)[]
 
 Any section of these statutes. Sent as `cited_statutes[]=A&cited_statutes[]=B`.
 
@@ -9035,6 +9475,308 @@ One passage of a search result. `rn` is the Randnummer of the passage when it ha
 ###### text
 
 > **text**: `string`
+
+***
+
+#### TatbestandEntry
+
+One entry from the KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI).
+
+##### Properties
+
+###### attribution
+
+> **attribution**: `string`
+
+###### bkat
+
+> **bkat**: `string` \| `null`
+
+###### driving\_ban
+
+> **driving\_ban**: `string` \| `null`
+
+###### norms
+
+> **norms**: `string` \| `null`
+
+###### points
+
+> **points**: `string` \| `null`
+
+###### probation\_category
+
+> **probation\_category**: `string` \| `null`
+
+###### qualifier
+
+> **qualifier**: `string` \| `null`
+
+###### regelsatz\_eur
+
+> **regelsatz\_eur**: `number` \| `null`
+
+###### source\_url
+
+> **source\_url**: `string`
+
+###### table
+
+> **table**: `string` \| `null`
+
+###### tbnr
+
+> **tbnr**: `string`
+
+###### text
+
+> **text**: `string`
+
+###### unit
+
+> **unit**: `string` \| `null`
+
+###### valid\_from
+
+> **valid\_from**: `string` \| `null`
+
+###### valid\_to
+
+> **valid\_to**: `string` \| `null`
+
+***
+
+#### TatbestandFiltersApplied
+
+Filters applied by the server to a Tatbestandskatalog search.
+
+##### Properties
+
+###### as\_of?
+
+> `optional` **as\_of?**: `string`
+
+###### limit?
+
+> `optional` **limit?**: `number`
+
+###### query?
+
+> `optional` **query?**: `string`
+
+###### tbnr?
+
+> `optional` **tbnr?**: `string`
+
+***
+
+#### TatbestandGetOptions
+
+Arguments of `GET /reference-values/tatbestandskatalog/{tbnr}`.
+
+##### Extended by
+
+- [`GetTatbestandInput`](#gettatbestandinput)
+
+##### Properties
+
+###### as\_of?
+
+> `optional` **as\_of?**: `string`
+
+Optional `YYYY-MM-DD` date (not in the future): return the entry valid on that date instead of today.
+
+***
+
+#### TatbestandResponse
+
+Body of `GET /reference-values/tatbestandskatalog/{tbnr}`.
+
+##### Extends
+
+- [`ApiEnvelope`](#apienvelope)
+
+##### Properties
+
+###### api\_version
+
+> **api\_version**: `string`
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`api_version`](#api_version)
+
+###### as\_of
+
+> **as\_of**: `string`
+
+###### changelog\_url
+
+> **changelog\_url**: `string`
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`changelog_url`](#changelog_url)
+
+###### credits
+
+> **credits**: [`Credits`](#credits-4)
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`credits`](#credits)
+
+###### entry
+
+> **entry**: [`TatbestandEntry`](#tatbestandentry)
+
+###### ignored\_parameters?
+
+> `optional` **ignored\_parameters?**: `unknown`
+
+Present when the call sent arguments the server does not know.
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`ignored_parameters`](#ignored_parameters)
+
+###### source
+
+> **source**: [`TatbestandSource`](#tatbestandsource)
+
+***
+
+#### TatbestandSearchParams
+
+Arguments of `GET /reference-values/tatbestandskatalog`. Provide `tbnr`, `query`, or both.
+
+##### Properties
+
+###### as\_of?
+
+> `optional` **as\_of?**: `string`
+
+Optional `YYYY-MM-DD` date (not in the future): return entries valid on that date instead of today.
+
+###### limit?
+
+> `optional` **limit?**: `number`
+
+Optional maximum entries to return (1 to 25, default 10).
+
+###### query?
+
+> `optional` **query?**: `string`
+
+Optional German keyword or norm search (2 to 200 characters), e.g. `"Rotlicht"` or `"§ 23 StVO"`. Required when `tbnr` is omitted.
+
+###### tbnr?
+
+> `optional` **tbnr?**: `string`
+
+Optional 6-digit Tatbestandsnummer (TBNR), e.g. `"141712"`. Required when `query` is omitted.
+
+***
+
+#### TatbestandSearchResponse
+
+Body of `GET /reference-values/tatbestandskatalog`.
+
+##### Extends
+
+- [`ApiEnvelope`](#apienvelope)
+
+##### Properties
+
+###### api\_version
+
+> **api\_version**: `string`
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`api_version`](#api_version)
+
+###### as\_of
+
+> **as\_of**: `string`
+
+###### changelog\_url
+
+> **changelog\_url**: `string`
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`changelog_url`](#changelog_url)
+
+###### credits
+
+> **credits**: [`Credits`](#credits-4)
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`credits`](#credits)
+
+###### entries
+
+> **entries**: [`TatbestandEntry`](#tatbestandentry)[]
+
+###### filters\_applied
+
+> **filters\_applied**: [`TatbestandFiltersApplied`](#tatbestandfiltersapplied)
+
+###### has\_more
+
+> **has\_more**: `boolean`
+
+###### ignored\_parameters?
+
+> `optional` **ignored\_parameters?**: `unknown`
+
+Present when the call sent arguments the server does not know.
+
+###### Inherited from
+
+[`ApiEnvelope`](#apienvelope).[`ignored_parameters`](#ignored_parameters)
+
+###### source
+
+> **source**: [`TatbestandSource`](#tatbestandsource)
+
+###### total\_returned
+
+> **total\_returned**: `number`
+
+***
+
+#### TatbestandSource
+
+Attribution and edition metadata for the KBA Tatbestandskatalog.
+
+##### Properties
+
+###### as\_of
+
+> **as\_of**: `string` \| `null`
+
+###### attribution
+
+> **attribution**: `string`
+
+###### catalogue
+
+> **catalogue**: `string`
+
+###### edition
+
+> **edition**: `string` \| `null`
+
+###### name
+
+> **name**: `string`
+
+###### url
+
+> **url**: `string`
 
 ***
 
@@ -9199,7 +9941,8 @@ Input of `datapackages.create`.
 
 > **Branch** = *typeof* [`BRANCHES`](#branches-1)\[`number`\]
 
-Court jurisdiction (Gerichtsbarkeit). It is not a legal subject area.
+Court jurisdiction (Gerichtsbarkeit). It is not a legal subject area. `"patent"` covers the
+Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`.
 
 ***
 
@@ -9365,7 +10108,7 @@ a later release may add a value. Treat a value you do not know like `api_budget_
 
 #### KlaracaseErrorCode
 
-> **KlaracaseErrorCode** = `"unauthenticated"` \| `"personal_access_token_required"` \| `"token_org_missing"` \| `"token_org_membership_lost"` \| `"pseudonymizer_token_refused"` \| `"two_factor_required"` \| `"token_ability_missing"` \| `"validation_failed"` \| `"rate_limited"` \| `"volume_cap"` \| `"statute_cap"` \| `"insufficient_credits"` \| `"token_limit_reached"` \| `"backend_unavailable"` \| `"service_unavailable"` \| `"internal_error"` \| `"bad_request"` \| `"forbidden"` \| `"not_found"` \| `"not_found_under_filter"` \| `"method_not_allowed"` \| `"conflict"` \| `"payload_too_large"` \| `"unsupported_media_type"` \| `"client_error"` \| `"statute_superseded"` \| `"section_not_in_current_text"` \| `"document_unavailable"` \| `"search_timeout"` \| `"index_unavailable"` \| `"norm_family_unavailable"` \| `"ambiguous_aktenzeichen"` \| `"ids_unresolved"` \| `"sources_unresolved"` \| `"curate_auto_unavailable"` \| `"room_limit"` \| `"page_undefined_at_this_depth"` \| `"text_too_long"` \| `"not_german_legal_text"` \| `"unrecognisable_norm_token"` \| `"invalid_reference"` \| `"range_not_supported"` \| `"historical_version_unavailable"` \| `"ambiguous"` \| `"sections_unavailable"` \| `"section_not_found"` \| `"rn_range_not_found"` \| `"official_headnote_not_located"` \| `"document_leitsatz_not_located"` \| `"client_validation"` \| `"wait_timeout"` \| `"citation_check_incomplete"` \| `"unknown"`
+> **KlaracaseErrorCode** = `"unauthenticated"` \| `"personal_access_token_required"` \| `"token_org_missing"` \| `"token_org_membership_lost"` \| `"pseudonymizer_token_refused"` \| `"two_factor_required"` \| `"token_ability_missing"` \| `"validation_failed"` \| `"rate_limited"` \| `"volume_cap"` \| `"statute_cap"` \| `"insufficient_credits"` \| `"token_limit_reached"` \| `"backend_unavailable"` \| `"service_unavailable"` \| `"internal_error"` \| `"bad_request"` \| `"forbidden"` \| `"not_found"` \| `"not_found_under_filter"` \| `"method_not_allowed"` \| `"conflict"` \| `"payload_too_large"` \| `"unsupported_media_type"` \| `"client_error"` \| `"statute_superseded"` \| `"section_not_in_current_text"` \| `"document_unavailable"` \| `"search_timeout"` \| `"index_unavailable"` \| `"norm_family_unavailable"` \| `"ambiguous_aktenzeichen"` \| `"ids_unresolved"` \| `"sources_unresolved"` \| `"curate_auto_unavailable"` \| `"room_limit"` \| `"page_undefined_at_this_depth"` \| `"text_too_long"` \| `"not_german_legal_text"` \| `"unrecognisable_norm_token"` \| `"invalid_reference"` \| `"range_not_supported"` \| `"historical_version_unavailable"` \| `"edition_not_in_force"` \| `"ambiguous"` \| `"sections_unavailable"` \| `"section_not_found"` \| `"rn_range_not_found"` \| `"official_headnote_not_located"` \| `"document_leitsatz_not_located"` \| `"client_validation"` \| `"wait_timeout"` \| `"citation_check_incomplete"` \| `"unknown"`
 
 Error codes the API and the SDK use. Unknown codes are possible, so the type stays open.
 
@@ -9384,6 +10127,24 @@ One of the verdicts the SDK knows by name.
 > **LogLevel** = `"off"` \| `"error"` \| `"warn"` \| `"info"` \| `"debug"`
 
 How much the client logs. `off` logs nothing. Each level includes the ones before it.
+
+***
+
+#### LookupTatbestandInput
+
+> **LookupTatbestandInput** = [`TatbestandSearchParams`](#tatbestandsearchparams)
+
+Input of `referenceValues.searchTatbestandskatalog` and the `lookupTatbestand` tool.
+
+***
+
+#### NormNotFoundDetailCode
+
+> **NormNotFoundDetailCode** = `"statute_unknown"` \| `"section_unknown"` \| `"state_law_out_of_scope"` \| `"edition_unknown"` \| `"treaty_copy_unavailable"` \| `"treaty_version_not_held"` \| `string` & `object`
+
+Machine-readable sub-code carried in `detail_code` on a 404 `not_found` norm lookup.
+Interstate treaty lookups may return `edition_unknown`, `treaty_copy_unavailable`, or
+`treaty_version_not_held`. Open union for forward compatibility.
 
 ***
 
@@ -9445,7 +10206,9 @@ The body itself stays mutable.
 
 > `const` **BRANCHES**: readonly \[`"ordentlich"`, `"verwaltung"`, `"sozial"`, `"arbeit"`, `"finanz"`, `"verfassung"`, `"patent"`, `"unbekannt"`\]
 
-Court jurisdictions (Gerichtsbarkeit). A branch is not a legal subject area.
+Court jurisdictions (Gerichtsbarkeit). A branch is not a legal subject area. `"patent"` covers
+the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under
+`"ordentlich"`.
 
 ***
 
@@ -9475,7 +10238,7 @@ The last page the citations endpoint serves.
 
 #### CITED\_STATUTES
 
-> `const` **CITED\_STATUTES**: readonly \[`"StGB"`, `"StPO"`, `"InsO"`, `"DSGVO"`, `"GDPR"`, `"BDSG"`, `"BauGB"`, `"BBauG"`, `"BauNVO"`, `"StVG"`, `"StVO"`\]
+> `const` **CITED\_STATUTES**: readonly \[`"StGB"`, `"StPO"`, `"InsO"`, `"DSGVO"`, `"GDPR"`, `"BDSG"`, `"BauGB"`, `"BBauG"`, `"BauNVO"`, `"StVG"`, `"StVO"`, `"FeV"`, `"StVZO"`, `"FZV"`, `"PflVG"`, `"BKatV"`, `"KfzPflVV"`\]
 
 Statutes the `cited_statutes` filter accepts.
 
@@ -9523,7 +10286,7 @@ The log levels in order, from quiet to loud.
 
 #### MAX\_CITED\_STATUTES
 
-> `const` **MAX\_CITED\_STATUTES**: `5` = `5`
+> `const` **MAX\_CITED\_STATUTES**: `8` = `8`
 
 The most statutes the `cited_statutes` filter takes in one call.
 
@@ -9806,7 +10569,7 @@ The verdicts of one citation.
 
 #### citedStatuteSchema
 
-> `const` **citedStatuteSchema**: `ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `DSGVO`: `"DSGVO"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; \}\>
+> `const` **citedStatuteSchema**: `ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>
 
 A statute the `cited_statutes` filter accepts.
 
@@ -9870,7 +10633,7 @@ Credit use of one call. `api_budget` is absent, never `null`, when there is no b
 
 #### crossTypeSearchFiltersSchema
 
-> `const` **crossTypeSearchFiltersSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `DSGVO`: `"DSGVO"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `jurisdiction`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>, [`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `types`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `decisions`: `"decisions"`; `guidance`: `"guidance"`; `laws`: `"laws"`; \}\>\>\>\>; \}, `$loose`\>
+> `const` **crossTypeSearchFiltersSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `jurisdiction`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>, [`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `types`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `decisions`: `"decisions"`; `guidance`: `"guidance"`; `laws`: `"laws"`; \}\>\>\>\>; \}, `$loose`\>
 
 Filters of `GET /search`.
 
@@ -9878,7 +10641,7 @@ Filters of `GET /search`.
 
 #### crossTypeSearchInputSchema
 
-> `const` **crossTypeSearchInputSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `DSGVO`: `"DSGVO"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `jurisdiction`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>, [`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `query`: `ZodMiniString`\<`string`\>; `types`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `decisions`: `"decisions"`; `guidance`: `"guidance"`; `laws`: `"laws"`; \}\>\>\>\>; \}, `$loose`\>
+> `const` **crossTypeSearchInputSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `jurisdiction`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>, [`Open`](#open)\<`"DE"` \| `"EU"` \| `"XI"`\>\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `query`: `ZodMiniString`\<`string`\>; `types`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `decisions`: `"decisions"`; `guidance`: `"guidance"`; `laws`: `"laws"`; \}\>\>\>\>; \}, `$loose`\>
 
 Input of `search` (laws and decisions together).
 
@@ -9942,7 +10705,7 @@ Body of `GET /decisions/{id}`.
 
 #### decisionSearchFiltersSchema
 
-> `const` **decisionSearchFiltersSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `DSGVO`: `"DSGVO"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; \}, `$loose`\>
+> `const` **decisionSearchFiltersSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; \}, `$loose`\>
 
 Filters of `GET /decisions/search`.
 
@@ -10036,6 +10799,14 @@ Input of `norms.get`.
 
 ***
 
+#### getTatbestandInputSchema
+
+> `const` **getTatbestandInputSchema**: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `tbnr`: `ZodMiniString`\<`string`\>; \}, `$loose`\>
+
+Input of `referenceValues.getTatbestandskatalog`.
+
+***
+
 #### guidanceGetOptionsSchema
 
 > `const` **guidanceGetOptionsSchema**: `ZodMiniObject`\<\{ `max_chars`: `ZodMiniOptional`\<`ZodMiniInt`\>; `section`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>
@@ -10060,6 +10831,14 @@ Input of `corpus.facets`.
 
 ***
 
+#### lookupTatbestandInputSchema
+
+> `const` **lookupTatbestandInputSchema**: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `query`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `tbnr`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>
+
+Input of `referenceValues.searchTatbestandskatalog` and the `lookupTatbestand` tool.
+
+***
+
 #### normGetOptionsSchema
 
 > `const` **normGetOptionsSchema**: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `jurisdiction`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"DE"` \| `"EU"`\>, [`Open`](#open)\<`"DE"` \| `"EU"`\>\>\>; \}, `$loose`\>
@@ -10070,7 +10849,7 @@ Options of `GET /norms/{reference}`.
 
 #### normResponseSchema
 
-> `const` **normResponseSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `corpus_url`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `law`: `ZodMiniObject`\<\{ `abbreviation`: `ZodMiniString`\<`string`\>; `id`: `ZodMiniString`\<`string`\>; `jurisdiction`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"DE"` \| `"EU"`\>, [`Open`](#open)\<`"DE"` \| `"EU"`\>\>\>; `law_level`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"EU"` \| `"BUND"`\>, [`Open`](#open)\<`"EU"` \| `"BUND"`\>\>\>; `official_name`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_abbreviation`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_url`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `upstream_last_seen_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `upstream_missing_since`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `upstream_status`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"confirmed"`\>, [`Open`](#open)\<`"confirmed"`\>\>\>; \}, `$loose`\>; `links`: `ZodMiniObject`\<\{ `decisions_citing`: `ZodMiniObject`\<\{ `arguments`: `ZodMiniObject`\<\{ `cited_norm`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `tool`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `decisions_citing_url`: `ZodMiniString`\<`string`\>; `self_url`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `neighbours`: `ZodMiniObject`\<\{ `next`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `previous`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `norm`: `ZodMiniObject`\<\{ `absatz_identifiers`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `chars`: `ZodMiniNumber`\<`number`\>; `lifecycle`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"current"`\>, [`Open`](#open)\<`"current"`\>\>\>; `number`: `ZodMiniString`\<`string`\>; `text`: `ZodMiniString`\<`string`\>; `title`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `reference`: `ZodMiniString`\<`string`\>; `requested_qualifiers`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `checked`: `ZodMiniBoolean`\<`boolean`\>; `present`: `ZodMiniBoolean`\<`boolean`\>; `type`: `ZodMiniString`\<`string`\>; `value`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>; `requested_reference`: `ZodMiniString`\<`string`\>; `statutes`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cap`: `ZodMiniNumber`\<`number`\>; `remaining`: `ZodMiniNumber`\<`number`\>; `resets_at`: `ZodMiniString`\<`string`\>; `scope`: `ZodMiniCustom`\<[`Open`](#open)\<`"user"`\>, [`Open`](#open)\<`"user"`\>\>; \}, `$loose`\>\>; `version`: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `id`: `ZodMiniString`\<`string`\>; `last_amendment_date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `last_amendment_date_basis`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"source_stand"`\>, [`Open`](#open)\<`"source_stand"`\>\>\>; `source_fetched_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_last_seen_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `text_held_from`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `text_held_until`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>; \}, `$loose`\>
+> `const` **normResponseSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `corpus_url`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `law`: `ZodMiniObject`\<\{ `abbreviation`: `ZodMiniString`\<`string`\>; `id`: `ZodMiniString`\<`string`\>; `jurisdiction`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"DE"` \| `"EU"`\>, [`Open`](#open)\<`"DE"` \| `"EU"`\>\>\>; `law_level`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"EU"` \| `"BUND"` \| `"LAND"`\>, [`Open`](#open)\<`"EU"` \| `"BUND"` \| `"LAND"`\>\>\>; `official_name`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_abbreviation`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_url`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `upstream_last_seen_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `upstream_missing_since`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `upstream_status`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"confirmed"` \| `"unchecked"`\>, [`Open`](#open)\<`"confirmed"` \| `"unchecked"`\>\>\>; \}, `$loose`\>; `links`: `ZodMiniObject`\<\{ `decisions_citing`: `ZodMiniObject`\<\{ `arguments`: `ZodMiniObject`\<\{ `cited_norm`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `tool`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `decisions_citing_url`: `ZodMiniString`\<`string`\>; `self_url`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `neighbours`: `ZodMiniObject`\<\{ `next`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `previous`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `norm`: `ZodMiniObject`\<\{ `absatz_identifiers`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `chars`: `ZodMiniNumber`\<`number`\>; `lifecycle`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"current"` \| `"superseded"` \| `"repealed"` \| `"unconfirmed"`\>, [`Open`](#open)\<`"current"` \| `"superseded"` \| `"repealed"` \| `"unconfirmed"`\>\>\>; `number`: `ZodMiniString`\<`string`\>; `text`: `ZodMiniString`\<`string`\>; `title`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `reference`: `ZodMiniString`\<`string`\>; `requested_qualifiers`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `checked`: `ZodMiniBoolean`\<`boolean`\>; `present`: `ZodMiniBoolean`\<`boolean`\>; `type`: `ZodMiniString`\<`string`\>; `value`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>; `requested_reference`: `ZodMiniString`\<`string`\>; `statutes`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cap`: `ZodMiniNumber`\<`number`\>; `remaining`: `ZodMiniNumber`\<`number`\>; `resets_at`: `ZodMiniString`\<`string`\>; `scope`: `ZodMiniCustom`\<[`Open`](#open)\<`"user"`\>, [`Open`](#open)\<`"user"`\>\>; \}, `$loose`\>\>; `treaty`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `date_used`: `ZodMiniString`\<`string`\>; `edition`: `ZodMiniObject`\<\{ `in_force_from`: `ZodMiniString`\<`string`\>; `in_force_until`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `instrument`: `ZodMiniObject`\<\{ `gazette_note`: `ZodMiniNullable`\<`ZodMiniString`\<...\>\>; `gazette_reference`: `ZodMiniNullable`\<`ZodMiniString`\<...\>\>; `signed_note`: `ZodMiniNullable`\<`ZodMiniString`\<...\>\>; `signed_on`: `ZodMiniNullable`\<`ZodMiniString`\<...\>\>; `title`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `key`: `ZodMiniString`\<`string`\>; `label`: `ZodMiniString`\<`string`\>; `lands`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `approval`: `ZodMiniNullable`\<...\>; `gazette_reference`: `ZodMiniNullable`\<...\>; `in_force_from`: `ZodMiniNullable`\<...\>; `notice`: `ZodMiniNullable`\<...\>; `state_code`: `ZodMiniString`\<...\>; `status`: `ZodMiniNullable`\<...\>; \}, `$loose`\>\>; `lifecycle`: `ZodMiniCustom`\<[`Open`](#open)\<`"current"` \| `"superseded"` \| `"repealed"`\>, [`Open`](#open)\<`"current"` \| `"superseded"` \| `"repealed"`\>\>; `official_title`: `ZodMiniString`\<`string`\>; `related_instruments`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `in_force_from`: `ZodMiniOptional`\<...\>; `note`: `ZodMiniOptional`\<...\>; `signed`: `ZodMiniOptional`\<...\>; `title`: `ZodMiniString`\<...\>; \}, `$loose`\>\>; `stand`: `ZodMiniNullable`\<`ZodMiniObject`\<\{ `in_force_from`: `ZodMiniNullable`\<...\>; `instrument`: `ZodMiniString`\<...\>; \}, `$loose`\>\>; \}, `$loose`\>; `edition_selected_by`: `ZodMiniCustom`\<[`Open`](#open)\<`"date"` \| `"citation"` \| `"only_edition_holding_provision"`\>, [`Open`](#open)\<`"date"` \| `"citation"` \| `"only_edition_holding_provision"`\>\>; `implementing_laws_note`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `key`: `ZodMiniString`\<`string`\>; `other_editions`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `edition`: `ZodMiniString`\<`string`\>; `holds_provision`: `ZodMiniBoolean`\<`boolean`\>; `in_force_from`: `ZodMiniString`\<`string`\>; `in_force_until`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `label`: `ZodMiniString`\<`string`\>; `lifecycle`: `ZodMiniCustom`\<[`Open`](#open)\<... \| ... \| ...\>, [`Open`](#open)\<... \| ... \| ...\>\>; \}, `$loose`\>\>; `provision_note`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `reading`: `ZodMiniCustom`\<[`Open`](#open)\<`"unofficial_consolidated_reading"`\>, [`Open`](#open)\<`"unofficial_consolidated_reading"`\>\>; `reading_notice`: `ZodMiniString`\<`string`\>; `served_copy`: `ZodMiniObject`\<\{ `pinned_as`: `ZodMiniCustom`\<[`Open`](#open)\<`"reference_land"` \| `"provision_exception"`\>, [`Open`](#open)\<`"reference_land"` \| `"provision_exception"`\>\>; `retrieved_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_url`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `state_code`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `valid_from`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `valid_to`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `version`: `ZodMiniObject`\<\{ `from`: `ZodMiniString`\<`string`\>; `until`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `version_key`: `ZodMiniString`\<`string`\>; `wording_note`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `wording_uncertain`: `ZodMiniBoolean`\<`boolean`\>; `work`: `ZodMiniObject`\<\{ `abbreviation`: `ZodMiniString`\<`string`\>; `key`: `ZodMiniString`\<`string`\>; `title`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; \}, `$loose`\>\>; `version`: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `id`: `ZodMiniString`\<`string`\>; `last_amendment_date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `last_amendment_date_basis`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"source_stand"` \| `"treaty_version"`\>, [`Open`](#open)\<`"source_stand"` \| `"treaty_version"`\>\>\>; `source_fetched_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_last_seen_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `text_held_from`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `text_held_until`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>; \}, `$loose`\>
 
 Body of `GET /norms/{reference}`.
 
@@ -10094,7 +10873,7 @@ Body of `POST /research-rooms`.
 
 #### searchDecisionsInputSchema
 
-> `const` **searchDecisionsInputSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `DSGVO`: `"DSGVO"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; `query`: `ZodMiniString`\<`string`\>; \}, `$loose`\>
+> `const` **searchDecisionsInputSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; `query`: `ZodMiniString`\<`string`\>; \}, `$loose`\>
 
 Input of `decisions.search`.
 
@@ -10105,6 +10884,38 @@ Input of `decisions.search`.
 > `const` **searchModeSchema**: `ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>
 
 Retrieval mode of a search.
+
+***
+
+#### tatbestandGetOptionsSchema
+
+> `const` **tatbestandGetOptionsSchema**: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>
+
+Options of `GET /reference-values/tatbestandskatalog/{tbnr}`.
+
+***
+
+#### tatbestandResponseSchema
+
+> `const` **tatbestandResponseSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `as_of`: `ZodMiniString`\<`string`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `entry`: `ZodMiniObject`\<\{ `attribution`: `ZodMiniString`\<`string`\>; `bkat`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `driving_ban`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `norms`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `points`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `probation_category`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `qualifier`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `regelsatz_eur`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `source_url`: `ZodMiniString`\<`string`\>; `table`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `tbnr`: `ZodMiniString`\<`string`\>; `text`: `ZodMiniString`\<`string`\>; `unit`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `valid_from`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `valid_to`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `source`: `ZodMiniObject`\<\{ `as_of`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `attribution`: `ZodMiniString`\<`string`\>; `catalogue`: `ZodMiniString`\<`string`\>; `edition`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `name`: `ZodMiniString`\<`string`\>; `url`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; \}, `$loose`\>
+
+Body of `GET /reference-values/tatbestandskatalog/{tbnr}`.
+
+***
+
+#### tatbestandSearchParamsSchema
+
+> `const` **tatbestandSearchParamsSchema**: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `query`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `tbnr`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>
+
+Arguments of `GET /reference-values/tatbestandskatalog`.
+
+***
+
+#### tatbestandSearchResponseSchema
+
+> `const` **tatbestandSearchResponseSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `as_of`: `ZodMiniString`\<`string`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `entries`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `attribution`: `ZodMiniString`\<`string`\>; `bkat`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `driving_ban`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `norms`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `points`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `probation_category`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `qualifier`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `regelsatz_eur`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `source_url`: `ZodMiniString`\<`string`\>; `table`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `tbnr`: `ZodMiniString`\<`string`\>; `text`: `ZodMiniString`\<`string`\>; `unit`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `valid_from`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `valid_to`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>\>; `filters_applied`: `ZodMiniObject`\<\{ `as_of`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniNumber`\<`number`\>\>; `query`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `tbnr`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `has_more`: `ZodMiniBoolean`\<`boolean`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `source`: `ZodMiniObject`\<\{ `as_of`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `attribution`: `ZodMiniString`\<`string`\>; `catalogue`: `ZodMiniString`\<`string`\>; `edition`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `name`: `ZodMiniString`\<`string`\>; `url`: `ZodMiniString`\<`string`\>; \}, `$loose`\>; `total_returned`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>
+
+Body of `GET /reference-values/tatbestandskatalog`.
 
 ### Functions
 
@@ -10318,6 +11129,10 @@ The arguments each tool takes, by tool name.
 
 > **getNorm**: [`GetNormInput`](#getnorminput)
 
+###### lookupTatbestand
+
+> **lookupTatbestand**: [`TatbestandSearchParams`](#tatbestandsearchparams)
+
 ###### searchDecisions
 
 > **searchDecisions**: [`SearchDecisionsInput`](#searchdecisionsinput)
@@ -10359,6 +11174,10 @@ The parts of the client that the tools call. A test double can stand in for it.
 ###### norms
 
 > **norms**: `Pick`\<[`Klaracase`](#klaracase)\[`"norms"`\], `"get"`\>
+
+###### referenceValues?
+
+> `optional` **referenceValues?**: `Pick`\<[`ReferenceValues`](#referencevalues-1), `"searchTatbestandskatalog"`\>
 
 ###### researchRooms?
 
@@ -10422,7 +11241,7 @@ A JSON Schema document.
 
 #### ToolName
 
-> **ToolName** = `"searchDecisions"` \| `"getDecision"` \| `"getNorm"` \| `"checkCitations"` \| `"getGuidance"` \| `"createResearchRoom"`
+> **ToolName** = `"searchDecisions"` \| `"getDecision"` \| `"getNorm"` \| `"getGuidance"` \| `"lookupTatbestand"` \| `"createResearchRoom"` \| `"checkCitations"`
 
 The names of the tools.
 

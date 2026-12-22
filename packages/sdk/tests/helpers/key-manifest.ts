@@ -11,6 +11,8 @@ import type {
   GuidanceResponse,
   NormResponse,
   ResearchRoomResponse,
+  TatbestandResponse,
+  TatbestandSearchResponse,
 } from "../../src/index.js";
 
 /**
@@ -443,6 +445,85 @@ export const normKeys = manifest<NormResponse>({
     decisions_citing_url: L,
     self_url: L,
   },
+  treaty: {
+    key: L,
+    version_key: L,
+    work: {
+      key: L,
+      title: L,
+      abbreviation: L,
+    },
+    edition: {
+      key: L,
+      label: L,
+      official_title: L,
+      instrument: {
+        title: L,
+        signed_on: L,
+        signed_note: L,
+        gazette_reference: L,
+        gazette_note: L,
+      },
+      in_force_from: L,
+      in_force_until: L,
+      lifecycle: L,
+      stand: {
+        instrument: L,
+        in_force_from: L,
+      },
+      related_instruments: [
+        "array",
+        {
+          title: L,
+          signed: L,
+          in_force_from: L,
+          note: L,
+        },
+      ],
+      lands: [
+        "array",
+        {
+          state_code: L,
+          in_force_from: L,
+          approval: L,
+          gazette_reference: L,
+          notice: L,
+          status: L,
+        },
+      ],
+    },
+    edition_selected_by: L,
+    date_used: L,
+    version: {
+      from: L,
+      until: L,
+    },
+    other_editions: [
+      "array",
+      {
+        edition: L,
+        label: L,
+        in_force_from: L,
+        in_force_until: L,
+        lifecycle: L,
+        holds_provision: L,
+      },
+    ],
+    served_copy: {
+      state_code: L,
+      pinned_as: L,
+      source_url: L,
+      retrieved_at: L,
+      valid_from: L,
+      valid_to: L,
+    },
+    reading: L,
+    reading_notice: L,
+    implementing_laws_note: L,
+    wording_uncertain: L,
+    wording_note: L,
+    provision_note: L,
+  },
   statutes: {
     remaining: L,
     cap: L,
@@ -637,6 +718,55 @@ export const researchRoomKeys = manifest<ResearchRoomResponse>({
     price_after: L,
   },
   failure: L,
+});
+
+const tatbestandEntry = {
+  tbnr: L,
+  text: L,
+  regelsatz_eur: L,
+  unit: L,
+  points: L,
+  driving_ban: L,
+  probation_category: L,
+  norms: L,
+  bkat: L,
+  table: L,
+  qualifier: L,
+  valid_from: L,
+  valid_to: L,
+  attribution: L,
+  source_url: L,
+} as const;
+
+const tatbestandSource = {
+  name: L,
+  catalogue: L,
+  edition: L,
+  as_of: L,
+  attribution: L,
+  url: L,
+} as const;
+
+export const tatbestandSearchKeys = manifest<TatbestandSearchResponse>({
+  ...envelope,
+  entries: ["array", tatbestandEntry],
+  total_returned: L,
+  has_more: L,
+  as_of: L,
+  filters_applied: {
+    tbnr: L,
+    query: L,
+    as_of: L,
+    limit: L,
+  },
+  source: tatbestandSource,
+});
+
+export const tatbestandKeys = manifest<TatbestandResponse>({
+  ...envelope,
+  entry: tatbestandEntry,
+  as_of: L,
+  source: tatbestandSource,
 });
 
 /**

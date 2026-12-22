@@ -4,6 +4,7 @@ import {
   getDecisionInputSchema,
   getGuidanceInputSchema,
   getNormInputSchema,
+  lookupTatbestandInputSchema,
   searchDecisionsInputSchema,
 } from "@klaracase/sdk/schemas";
 import {
@@ -31,6 +32,9 @@ export const getDecisionInput: typeof getDecisionInputSchema = getDecisionInputS
 export const getNormInput: typeof getNormInputSchema = getNormInputSchema;
 /** Input schema of the `getGuidance` tool. Mirrors `GET /guidance/{reference}`. */
 export const getGuidanceInput: typeof getGuidanceInputSchema = getGuidanceInputSchema;
+/** Input schema of the `lookupTatbestand` tool. Mirrors `GET /reference-values/tatbestandskatalog`. */
+export const lookupTatbestandInput: typeof lookupTatbestandInputSchema =
+  lookupTatbestandInputSchema;
 /** Input schema of the `createResearchRoom` tool. Mirrors `POST /research-rooms`. */
 export const createResearchRoomInput: typeof createResearchRoomInputSchema =
   createResearchRoomInputSchema;
@@ -44,7 +48,7 @@ export interface KlaracaseToolsOptions<K extends ToolName = ToolName> extends Pi
   CallToolOptions,
   "maxChars" | "budget" | "timeout" | "maxRetries" | "headers"
 > {
-  /** Names of the tools to return. Default: all six. */
+  /** Names of the tools to return. Default: all seven. */
   tools?: readonly K[] | undefined;
 }
 
@@ -76,6 +80,7 @@ export interface KlaracaseTools {
   getDecision: Tool<z.infer<typeof getDecisionInputSchema>, unknown>;
   getNorm: Tool<z.infer<typeof getNormInputSchema>, unknown>;
   getGuidance: Tool<z.infer<typeof getGuidanceInputSchema>, unknown>;
+  lookupTatbestand: Tool<z.infer<typeof lookupTatbestandInputSchema>, unknown>;
   createResearchRoom: Tool<z.infer<typeof createResearchRoomInputSchema>, unknown>;
   checkCitations: Tool<z.infer<typeof checkCitationsInputSchema>, unknown>;
 }
@@ -106,6 +111,11 @@ function buildTools(client: ToolClient, options: CallToolOptions): KlaracaseTool
       inputSchema: inputSchemaOf("getGuidance", getGuidanceInput),
       execute: async (input, { abortSignal }) => run("getGuidance", input, abortSignal),
     }),
+    lookupTatbestand: tool({
+      description: definitionOf("lookupTatbestand").description,
+      inputSchema: inputSchemaOf("lookupTatbestand", lookupTatbestandInput),
+      execute: async (input, { abortSignal }) => run("lookupTatbestand", input, abortSignal),
+    }),
     createResearchRoom: tool({
       description: definitionOf("createResearchRoom").description,
       inputSchema: inputSchemaOf("createResearchRoom", createResearchRoomInput),
@@ -130,7 +140,7 @@ function buildTools(client: ToolClient, options: CallToolOptions): KlaracaseTool
  * Each tool returns what `callTool` returns: the API body, trimmed to `maxChars` where it is long
  * (`checkCitations` returns a slim object). A failure from the API comes back as
  * `{ error: { code, detail, retry_after_seconds } }`, so the model can read it and decide. The AI
- * SDK `abortSignal` cancels the request. `cited_statutes` takes at most 5 statutes, like the
+ * SDK `abortSignal` cancels the request. `cited_statutes` takes at most 8 statutes, like the
  * server. Cite only what a tool returned. A `not_found` verdict means the citation was not found
  * in the corpus; it does not mean it is invented.
  */

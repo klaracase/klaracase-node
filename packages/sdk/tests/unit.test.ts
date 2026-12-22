@@ -7,10 +7,15 @@ import {
   TimeoutError,
   TransportError,
   VERSION,
+  ValidationError,
   resetDeprecationWarnings,
 } from "../src/index.js";
 import { MockServer, parseMultipart } from "./helpers/mock-server.js";
+import corpusCoverageExample from "./fixtures/examples/corpus.coverage.json";
 import guidanceExample from "./fixtures/examples/guidance.show.json";
+import normTreatyExample from "./fixtures/examples/norms.show.treaty.json";
+import tatbestandSearchExample from "./fixtures/examples/reference-values.tatbestandskatalog.json";
+import tatbestandShowExample from "./fixtures/examples/reference-values.tatbestandskatalog.show.json";
 import researchRoomsExample from "./fixtures/examples/research-rooms.store.json";
 
 const searchBody = JSON.stringify({
@@ -543,6 +548,161 @@ describe("API release 0.122.0 operations and parameters", () => {
         expect(new URL(mock.requests[2]!.target, mock.baseUrl).pathname).toBe(
           "/api/v1/corpus/facets/subject_area",
         );
+      },
+    );
+  });
+});
+
+describe("API release 0.123.0 to 0.125.0 operations and changes", () => {
+  it("referenceValues.searchTatbestandskatalog sends query parameters and parses entries", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(tatbestandSearchExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.referenceValues.searchTatbestandskatalog({
+          query: "Rotlicht",
+          as_of: "2026-12-16",
+          limit: 10,
+        });
+        expect(res.entries).toHaveLength(1);
+        expect(res.entries[0]?.tbnr).toBe("137618");
+        expect(res.entries[0]?.regelsatz_eur).toBe(200);
+        expect(res.source.edition).toBe("15.1 Auflage");
+        expect(res.filters_applied.query).toBe("Rotlicht");
+        expect(res.credits.cost).toBe(0);
+        expect(mock.requests).toHaveLength(1);
+        const req = mock.requests[0]!;
+        expect(req.method).toBe("GET");
+        const url = new URL(req.target, mock.baseUrl);
+        expect(url.pathname).toBe("/api/v1/reference-values/tatbestandskatalog");
+        expect(url.searchParams.get("query")).toBe("Rotlicht");
+        expect(url.searchParams.get("as_of")).toBe("2026-12-16");
+        expect(url.searchParams.get("limit")).toBe("10");
+      },
+    );
+  });
+
+  it("referenceValues.getTatbestandskatalog percent-encodes tbnr and passes as_of", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(tatbestandShowExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.referenceValues.getTatbestandskatalog("137618", {
+          as_of: "2026-12-16",
+        });
+        expect(res.entry.tbnr).toBe("137618");
+        expect(res.entry.driving_ban).toBe("1 Monat");
+        expect(res.source.catalogue).toBe("Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI)");
+        expect(mock.requests).toHaveLength(1);
+        const req = mock.requests[0]!;
+        expect(req.method).toBe("GET");
+        const url = new URL(req.target, mock.baseUrl);
+        expect(url.pathname).toBe("/api/v1/reference-values/tatbestandskatalog/137618");
+        expect(url.searchParams.get("as_of")).toBe("2026-12-16");
+      },
+    );
+  });
+
+  it("referenceValues.getTatbestandskatalog percent-encodes reserved characters in tbnr", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(tatbestandShowExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        await client.referenceValues.getTatbestandskatalog("137/618");
+        expect(mock.requests[0]!.target).toBe(
+          "/api/v1/reference-values/tatbestandskatalog/137%2F618",
+        );
+      },
+    );
+  });
+
+  it("norms.get parses interstate treaty disclosure block", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(normTreatyExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.norms.get("§ 4 GlüStV 2021");
+        expect(res.reference).toBe("§ 4 GlüStV 2021");
+        expect(res.law.law_level).toBe("LAND");
+        expect(res.law.source_abbreviation).toBe("GlüStV");
+        expect(res.version.last_amendment_date_basis).toBe("treaty_version");
+        expect(res.treaty?.key).toBe("glustv/2021/§4");
+        expect(res.treaty?.work.abbreviation).toBe("GlüStV");
+        expect(res.treaty?.edition.lands).toHaveLength(16);
+        expect(res.treaty?.served_copy.state_code).toBe("SH");
+        expect(res.treaty?.reading).toBe("unofficial_consolidated_reading");
+        expect(res.statutes?.cap).toBe(300);
+        const url = new URL(mock.requests[0]!.target, mock.baseUrl);
+        expect(url.pathname).toBe("/api/v1/norms/%C2%A7%204%20Gl%C3%BCStV%202021");
+      },
+    );
+  });
+
+  it("norms.get does not retry 422 edition_not_in_force", async () => {
+    await withMock(
+      [
+        {
+          status: 422,
+          headers: { "content-type": "application/problem+json" },
+          bodyText: JSON.stringify({
+            type: "https://klaracase.de/docs/api/errors#edition_not_in_force",
+            title: "Unprocessable Content",
+            status: 422,
+            detail: "GlüStV 2021 was not in force on 2015-01-01.",
+            code: "edition_not_in_force",
+            requested_reference: "§ 4 GlüStV 2021",
+          }),
+        },
+      ],
+      async (mock) => {
+        const client = new Klaracase({
+          token: "t",
+          baseUrl: `${mock.baseUrl}/api/v1`,
+          maxRetries: 2,
+        });
+        const failure = await client.norms
+          .get("§ 4 GlüStV 2021", { as_of: "2015-01-01" })
+          .catch((e: unknown) => e);
+        expect(failure).toBeInstanceOf(ValidationError);
+        expect(failure).toMatchObject({
+          status: 422,
+          code: "edition_not_in_force",
+          retryable: false,
+        });
+        expect(mock.requests).toHaveLength(1);
+      },
+    );
+  });
+
+  it("decisions.search serializes all six new traffic cited_statutes", async () => {
+    await withMock([{ status: 200, headers: jsonHeaders, bodyText: searchBody }], async (mock) => {
+      const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+      await client.decisions.search("Rotlicht", {
+        cited_statutes: ["FeV", "StVZO", "FZV", "PflVG", "BKatV", "KfzPflVV"],
+      });
+      const url = new URL(mock.requests[0]!.target, mock.baseUrl);
+      expect(url.searchParams.getAll("cited_statutes[]")).toEqual([
+        "FeV",
+        "StVZO",
+        "FZV",
+        "PflVG",
+        "BKatV",
+        "KfzPflVV",
+      ]);
+    });
+  });
+
+  it("corpus.coverage preserves deprecated empty sources and note strings", async () => {
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(corpusCoverageExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.corpus.coverage({ branch: "patent" });
+        const range = res.coverage_ranges.ranges[0];
+        expect(range?.sources).toEqual([]);
+        expect(range?.note).toBe("");
+        const url = new URL(mock.requests[0]!.target, mock.baseUrl);
+        expect(url.searchParams.get("branch")).toBe("patent");
       },
     );
   });

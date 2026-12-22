@@ -158,6 +158,13 @@ async function invoke(client: Klaracase, sdk: ConformanceCase["sdk"]): Promise<u
       return client.norms.get(args["reference"] as string, omit(args, "reference"));
     case "guidance.get":
       return client.guidance.get(args["reference"] as string, omit(args, "reference"));
+    case "reference_values.search_tatbestandskatalog":
+      return client.referenceValues.searchTatbestandskatalog(args);
+    case "reference_values.get_tatbestandskatalog":
+      return client.referenceValues.getTatbestandskatalog(
+        args["tbnr"] as string,
+        omit(args, "tbnr"),
+      );
     case "datapackages.create":
       return client.datapackages.create(args as never);
     case "research_rooms.create":

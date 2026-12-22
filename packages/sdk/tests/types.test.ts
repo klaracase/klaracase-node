@@ -17,6 +17,8 @@ import {
   type NormGetOptions,
   type RequestOptions,
   type ResponseMeta,
+  type TatbestandGetOptions,
+  type TatbestandSearchParams,
   type WithMeta,
 } from "../src/index.js";
 import searchBody from "./fixtures/conformance/bodies/decisions.search.future_key.json";
@@ -44,6 +46,13 @@ describe("request types", () => {
     const facets: CorpusFacetsOptions = { type: undefined, norm: undefined, prefix: undefined };
     const pack: DatapackageCreateParams = { ids: ["a"], full_text: undefined };
     const check: CitationCheckCreateParams = { text: "x", reference_date: undefined };
+    const tatbestandSearch: TatbestandSearchParams = {
+      tbnr: undefined,
+      query: undefined,
+      as_of: undefined,
+      limit: undefined,
+    };
+    const tatbestandGet: TatbestandGetOptions = { as_of: undefined };
     const request: RequestOptions = { signal: undefined, timeout: undefined, headers: undefined };
     expect([
       filters,
@@ -55,8 +64,10 @@ describe("request types", () => {
       facets,
       pack,
       check,
+      tatbestandSearch,
+      tatbestandGet,
       request,
-    ]).toHaveLength(10);
+    ]).toHaveLength(12);
   });
 
   it("types request enums as strict unions", () => {

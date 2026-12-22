@@ -208,26 +208,28 @@ with `encrypted_pdf`. They throw `DocumentTimeoutError` when the time runs out.
 
 ## All operations
 
-| Method                                                | Endpoint                              |
-| ----------------------------------------------------- | ------------------------------------- |
-| `client.decisions.search(query, filters)`             | `GET /decisions/search`               |
-| `client.search(query, filters)`                       | `GET /search` (laws and decisions)    |
-| `client.decisions.get(id, options)`                   | `GET /decisions/{id}`                 |
-| `client.decisions.citations(id, options)`             | `GET /decisions/{id}/citations`       |
-| `client.norms.get(reference, options)`                | `GET /norms/{reference}`              |
-| `client.guidance.get(reference, options)`             | `GET /guidance/{reference}`           |
-| `client.datapackages.create({ ids, ... })`            | `POST /datapackages`                  |
-| `client.researchRooms.create(params)`                 | `POST /research-rooms`                |
-| `client.citationChecks.create({ text })`              | `POST /citation-checks`               |
-| `client.citationChecks.get(runId)`                    | `GET /citation-checks/{run}`          |
-| `client.citationCheckDocuments.upload(file, options)` | `POST /citation-check-documents`      |
-| `client.citationCheckDocuments.get(id)`               | `GET /citation-check-documents/{id}`  |
-| `client.citationCheckDocuments.waitUntilReady(id)`    | polls `get` until the upload is ready |
-| `client.citationChecks.createFromFile(file)`          | upload, wait and check in one call    |
-| `client.decisions.searchAll(query, filters, paging)`  | pages of `GET /decisions/search`      |
-| `client.decisions.citationsAll(id, options, paging)`  | pages of the citations endpoint       |
-| `client.corpus.coverage(options)`                     | `GET /corpus/coverage`                |
-| `client.corpus.facets(field, options)`                | `GET /corpus/facets/{field}`          |
+| Method                                                        | Endpoint                                          |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| `client.decisions.search(query, filters)`                     | `GET /decisions/search`                           |
+| `client.search(query, filters)`                               | `GET /search` (laws and decisions)                |
+| `client.decisions.get(id, options)`                           | `GET /decisions/{id}`                             |
+| `client.decisions.citations(id, options)`                     | `GET /decisions/{id}/citations`                   |
+| `client.norms.get(reference, options)`                        | `GET /norms/{reference}`                          |
+| `client.guidance.get(reference, options)`                     | `GET /guidance/{reference}`                       |
+| `client.referenceValues.searchTatbestandskatalog(params)`     | `GET /reference-values/tatbestandskatalog`        |
+| `client.referenceValues.getTatbestandskatalog(tbnr, options)` | `GET /reference-values/tatbestandskatalog/{tbnr}` |
+| `client.datapackages.create({ ids, ... })`                    | `POST /datapackages`                              |
+| `client.researchRooms.create(params)`                         | `POST /research-rooms`                            |
+| `client.citationChecks.create({ text })`                      | `POST /citation-checks`                           |
+| `client.citationChecks.get(runId)`                            | `GET /citation-checks/{run}`                      |
+| `client.citationCheckDocuments.upload(file, options)`         | `POST /citation-check-documents`                  |
+| `client.citationCheckDocuments.get(id)`                       | `GET /citation-check-documents/{id}`              |
+| `client.citationCheckDocuments.waitUntilReady(id)`            | polls `get` until the upload is ready             |
+| `client.citationChecks.createFromFile(file)`                  | upload, wait and check in one call                |
+| `client.decisions.searchAll(query, filters, paging)`          | pages of `GET /decisions/search`                  |
+| `client.decisions.citationsAll(id, options, paging)`          | pages of the citations endpoint                   |
+| `client.corpus.coverage(options)`                             | `GET /corpus/coverage`                            |
+| `client.corpus.facets(field, options)`                        | `GET /corpus/facets/{field}`                      |
 
 An `id` can be a UUID, an Aktenzeichen or an ECLI. The client encodes every path parameter as one
 segment, so `VIII ZR 271/17` is sent as `VIII%20ZR%20271%2F17`. Arrays go out as
@@ -472,7 +474,8 @@ Most calls cost credits. The organization of the token pays.
 - `decisions.citations` costs 3 credits. `datapackages.create` costs 1 credit per decision (up to 10 for 10 decisions).
 - `researchRooms.create` preview is free; storing uses plan room allowance, then 10 credits per room.
 - `citationChecks.create` costs `max(5, ceil(characters / 10000))` credits (5 credits up to 50,000 characters; 5 credits at the 20,000-character paste cap).
-- `corpus.coverage`, `corpus.facets`, uploads and reading a run or an upload are free.
+- `corpus.coverage`, `corpus.facets`, `referenceValues.searchTatbestandskatalog`,
+  `referenceValues.getTatbestandskatalog`, uploads and reading a run or an upload are free.
 
 One charge applies per operation, organization, subject and credit period. The same text
 checked again in the same credit period costs 0. The response `credits` field shows the cost of each call.
@@ -588,7 +591,7 @@ const checked = z.parse(decisionSearchResponseSchema, JSON.parse(JSON.stringify(
 
 ## Tools for agents
 
-`@klaracase/sdk/tools` has six tool definitions and a dispatcher. It has no runtime dependency, so
+`@klaracase/sdk/tools` has seven tool definitions and a dispatcher. It has no runtime dependency, so
 it works with any agent loop that takes JSON Schema tools: Anthropic, OpenAI, an MCP host, your own.
 
 ```ts
@@ -605,14 +608,15 @@ const definitions = tools.map((tool) => ({
 const result = await callTool(client, "getDecision", { id: "VIII ZR 271/17" });
 ```
 
-| Tool                 | Calls                   | What `callTool` returns                                                                                                                |
-| -------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `searchDecisions`    | `decisions.search`      | the body                                                                                                                               |
-| `getDecision`        | `decisions.get`         | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
-| `getNorm`            | `norms.get`             | the body, with the norm text cut to `maxChars`                                                                                         |
-| `getGuidance`        | `guidance.get`          | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
-| `createResearchRoom` | `researchRooms.create`  | the body (preview or stored room)                                                                                                      |
-| `checkCitations`     | `citationChecks.create` | a slim run: `id`, `status`, `verdict_counts`, `unique_citations`, and per finding `id`, `canonical`, `verdict`, `raw_text` and offsets |
+| Tool                 | Calls                                      | What `callTool` returns                                                                                                                |
+| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `searchDecisions`    | `decisions.search`                         | the body                                                                                                                               |
+| `getDecision`        | `decisions.get`                            | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
+| `getNorm`            | `norms.get`                                | the body, with the norm text cut to `maxChars`                                                                                         |
+| `getGuidance`        | `guidance.get`                             | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
+| `lookupTatbestand`   | `referenceValues.searchTatbestandskatalog` | matching KBA Tatbestandskatalog entries, Regelsatz, points, driving ban and attribution                                                |
+| `createResearchRoom` | `researchRooms.create`                     | the body (preview or stored room)                                                                                                      |
+| `checkCitations`     | `citationChecks.create`                    | a slim run: `id`, `status`, `verdict_counts`, `unique_citations`, and per finding `id`, `canonical`, `verdict`, `raw_text` and offsets |
 
 `callTool(client, name, args, options)` takes `maxChars` (default 4000), `budget` and the request
 options `signal`, `timeout`, `maxRetries` and `headers`.
@@ -637,7 +641,7 @@ Read the `status` of a `checkCitations` result before you rely on its verdicts.
 
 ### Vercel AI SDK
 
-`@klaracase/ai-sdk` is a thin wrapper over these tools. It gives you the six tools in the shape that
+`@klaracase/ai-sdk` is a thin wrapper over these tools. It gives you the seven tools in the shape that
 `generateText` and `streamText` take. The AI SDK abort signal cancels the request.
 
 ```ts
@@ -678,7 +682,7 @@ This SDK follows [semantic versioning](https://semver.org), with the usual 0.x r
 
 ## Stability and privacy
 
-This SDK is 0.x and tracks API release 0.122.0.
+This SDK is 0.x and tracks API release 0.125.0.
 
 The SDK sends no telemetry. The only thing it adds to a request is the User-Agent header
 `klaracase-node/<version> <runtime>/<version>`, for example `klaracase-node/0.1.0 node/22.12.0`.

@@ -7,12 +7,14 @@ import {
   getGuidanceInput,
   getNormInput,
   klaracaseTools,
+  lookupTatbestandInput,
   searchDecisionsInput,
   type KlaracaseToolClient,
 } from "../src/index.js";
 import decisionExample from "../../sdk/tests/fixtures/examples/decisions.show.json";
 import guidanceExample from "../../sdk/tests/fixtures/examples/guidance.show.json";
 import normExample from "../../sdk/tests/fixtures/examples/norms.show.json";
+import tatbestandExample from "../../sdk/tests/fixtures/examples/reference-values.tatbestandskatalog.json";
 import researchRoomsExample from "../../sdk/tests/fixtures/examples/research-rooms.store.json";
 import runExample from "../../sdk/tests/fixtures/examples/citation-checks.show.json";
 import searchExample from "../../sdk/tests/fixtures/examples/decisions.search.json";
@@ -22,16 +24,27 @@ function mockClient() {
   const getDecision = vi.fn(async (..._args: unknown[]) => decisionExample);
   const getNorm = vi.fn(async (..._args: unknown[]) => normExample);
   const getGuidance = vi.fn(async (..._args: unknown[]) => guidanceExample);
+  const searchTatbestand = vi.fn(async (..._args: unknown[]) => tatbestandExample);
   const createRoom = vi.fn(async (..._args: unknown[]) => researchRoomsExample);
   const create = vi.fn(async (..._args: unknown[]) => runExample);
   const client = {
     decisions: { search, get: getDecision },
     norms: { get: getNorm },
     guidance: { get: getGuidance },
+    referenceValues: { searchTatbestandskatalog: searchTatbestand },
     researchRooms: { create: createRoom },
     citationChecks: { create },
   } as unknown as KlaracaseToolClient;
-  return { client, search, getDecision, getNorm, getGuidance, createRoom, create };
+  return {
+    client,
+    search,
+    getDecision,
+    getNorm,
+    getGuidance,
+    searchTatbestand,
+    createRoom,
+    create,
+  };
 }
 
 const callOptions = { toolCallId: "call-1", messages: [] };
@@ -59,24 +72,28 @@ describe("input schemas", () => {
     expect(getDecisionInput.safeParse({ id: "1 StR 185/01", max_chars: 100 }).success).toBe(false);
     expect(getNormInput.safeParse({ jurisdiction: "DE" }).success).toBe(false);
     expect(getGuidanceInput.safeParse({ reference: "" }).success).toBe(false);
+    expect(lookupTatbestandInput.safeParse({}).success).toBe(false);
+    expect(lookupTatbestandInput.safeParse({ tbnr: "12345" }).success).toBe(false);
+    expect(lookupTatbestandInput.safeParse({ query: "Rotlicht", limit: 10 }).success).toBe(true);
     expect(createResearchRoomInput.safeParse({ question: "ab" }).success).toBe(false);
     expect(checkCitationsInput.safeParse({ text: "too short" }).success).toBe(false);
     expect(checkCitationsInput.safeParse({ text: "x".repeat(20001) }).success).toBe(false);
   });
 
-  it("caps cited_statutes at 5 items, like the server", () => {
-    const six = ["StGB", "StPO", "InsO", "DSGVO", "GDPR", "BDSG"];
+  it("caps cited_statutes at 8 items, like the server", () => {
+    const nine = ["StGB", "StVG", "StVO", "FeV", "StVZO", "FZV", "PflVG", "BKatV", "KfzPflVV"];
     expect(
-      searchDecisionsInput.safeParse({ query: "Untreue", cited_statutes: six.slice(0, 5) }).success,
+      searchDecisionsInput.safeParse({ query: "Untreue", cited_statutes: nine.slice(0, 8) })
+        .success,
     ).toBe(true);
-    expect(searchDecisionsInput.safeParse({ query: "Untreue", cited_statutes: six }).success).toBe(
+    expect(searchDecisionsInput.safeParse({ query: "Untreue", cited_statutes: nine }).success).toBe(
       false,
     );
   });
 });
 
 describe("klaracaseTools", () => {
-  it("returns all six tools with descriptions and JSON Schema the AI SDK can read", async () => {
+  it("returns all seven tools with descriptions and JSON Schema the AI SDK can read", async () => {
     const tools = klaracaseTools(mockClient().client);
     expect(Object.keys(tools).sort()).toEqual([
       "checkCitations",
@@ -84,6 +101,7 @@ describe("klaracaseTools", () => {
       "getDecision",
       "getGuidance",
       "getNorm",
+      "lookupTatbestand",
       "searchDecisions",
     ]);
     for (const tool of Object.values(tools)) {
@@ -182,11 +200,21 @@ describe("klaracaseTools", () => {
     expect(Array.from(result.norm.text).length).toBeLessThanOrEqual(500);
   });
 
-  it("executes getGuidance and createResearchRoom", async () => {
-    const { client, getGuidance, createRoom } = mockClient();
+  it("executes getGuidance, lookupTatbestand and createResearchRoom", async () => {
+    const { client, getGuidance, searchTatbestand, createRoom } = mockClient();
     const tools = klaracaseTools(client);
     await tools.getGuidance.execute?.({ reference: "R 4.5 EStR" }, callOptions);
     expect(getGuidance).toHaveBeenCalledWith("R 4.5 EStR", { max_chars: 4000 }, expect.anything());
+
+    const tatbestandResult = await tools.lookupTatbestand.execute?.(
+      { query: "Rotlicht", limit: 5 },
+      callOptions,
+    );
+    expect(tatbestandResult).toBe(tatbestandExample);
+    expect(searchTatbestand).toHaveBeenCalledWith(
+      { query: "Rotlicht", limit: 5 },
+      expect.anything(),
+    );
 
     await tools.createResearchRoom.execute?.(
       { question: "Wann kündigen?", confirmed: false },

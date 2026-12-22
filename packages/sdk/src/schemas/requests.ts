@@ -14,7 +14,7 @@ import { described, isoDate, open } from "./common.js";
 /** Court jurisdiction (Gerichtsbarkeit), not the legal subject area. */
 export const branchSchema = described(
   z.enum(BRANCHES),
-  "Court jurisdiction (Gerichtsbarkeit), not the legal subject area.",
+  'Court jurisdiction (Gerichtsbarkeit), not the legal subject area. "patent" covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under "ordentlich".',
 );
 /** Retrieval mode of a search. */
 export const searchModeSchema = described(z.enum(SEARCH_MODES), "Retrieval mode. Default hybrid.");
@@ -174,7 +174,7 @@ export const normGetOptionsSchema = z.looseObject({
 export const getNormInputSchema = z.looseObject({
   reference: described(
     z.string().check(z.minLength(1), z.maxLength(120)),
-    "The norm as cited, for example § 535 BGB or Art. 6 DSGVO.",
+    "The norm as cited, for example § 535 BGB, Art. 6 DSGVO or § 4 GlüStV 2021.",
   ),
   jurisdiction: z.optional(jurisdictionDeEu),
   as_of: asOfDate,
@@ -365,3 +365,62 @@ export const researchRoomCreateParamsSchema = z.looseObject(researchRoomCreateSh
 
 /** Input of `researchRooms.create`. */
 export const createResearchRoomInputSchema = z.looseObject(researchRoomCreateShape);
+
+const tatbestandAsOf = z.optional(
+  isoDate(
+    "Optional YYYY-MM-DD date (not in the future): return entries valid on that date instead of today.",
+  ),
+);
+
+const tatbestandTbnr = described(
+  z.string().check(z.regex(/^\d{6}$/)),
+  '6-digit Tatbestandsnummer (TBNR), e.g. "141712".',
+);
+
+const tatbestandSearchShape = {
+  tbnr: z.optional(
+    described(
+      z.string().check(z.regex(/^\d{6}$/)),
+      'Optional 6-digit Tatbestandsnummer (TBNR), e.g. "141712". Required when query is omitted.',
+    ),
+  ),
+  query: z.optional(
+    described(
+      z.string().check(z.minLength(2), z.maxLength(200)),
+      'Optional German keyword or norm search (2 to 200 chars), e.g. "Rotlicht" or "§ 23 StVO". Required when tbnr is omitted.',
+    ),
+  ),
+  as_of: tatbestandAsOf,
+  limit: z.optional(
+    described(
+      z.int().check(z.gte(1), z.lte(25)),
+      "Maximum entries to return (1 to 25, default 10).",
+    ),
+  ),
+} as const;
+
+const requireTbnrOrQuery = z.refine<{ tbnr?: string | undefined; query?: string | undefined }>(
+  (value) => value.tbnr !== undefined || value.query !== undefined,
+  "Provide either tbnr or query.",
+);
+
+/** Arguments of `GET /reference-values/tatbestandskatalog`. */
+export const tatbestandSearchParamsSchema = z
+  .looseObject(tatbestandSearchShape)
+  .check(requireTbnrOrQuery);
+
+/** Input of `referenceValues.searchTatbestandskatalog` and the `lookupTatbestand` tool. */
+export const lookupTatbestandInputSchema = z
+  .looseObject(tatbestandSearchShape)
+  .check(requireTbnrOrQuery);
+
+/** Options of `GET /reference-values/tatbestandskatalog/{tbnr}`. */
+export const tatbestandGetOptionsSchema = z.looseObject({
+  as_of: tatbestandAsOf,
+});
+
+/** Input of `referenceValues.getTatbestandskatalog`. */
+export const getTatbestandInputSchema = z.looseObject({
+  tbnr: tatbestandTbnr,
+  as_of: tatbestandAsOf,
+});

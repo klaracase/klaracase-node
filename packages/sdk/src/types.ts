@@ -20,7 +20,10 @@ import type {
 /** A string union that still accepts values the API may add later. */
 export type Open<T extends string> = T | (string & {});
 
-/** Court jurisdiction (Gerichtsbarkeit). It is not a legal subject area. */
+/**
+ * Court jurisdiction (Gerichtsbarkeit). It is not a legal subject area. `"patent"` covers the
+ * Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`.
+ */
 export type Branch = (typeof BRANCHES)[number];
 
 /** Retrieval mode of a search. */

@@ -7,6 +7,7 @@ import type {
 } from "./resources/decisions.js";
 import type { GuidanceGetOptions } from "./resources/guidance.js";
 import type { NormGetOptions } from "./resources/norms.js";
+import type { TatbestandGetOptions, TatbestandSearchParams } from "./resources/reference-values.js";
 import type { ResearchRoomCreateParams } from "./resources/research-rooms.js";
 import type { CrossTypeSearchFilters } from "./resources/search.js";
 
@@ -80,4 +81,13 @@ export type CorpusCoverageInput = CorpusCoverageOptions;
 /** Input of `corpus.facets`: the field and the options. */
 export interface ListFacetsInput extends CorpusFacetsOptions {
   field: FacetField;
+}
+
+/** Input of `referenceValues.searchTatbestandskatalog` and the `lookupTatbestand` tool. */
+export type LookupTatbestandInput = TatbestandSearchParams;
+
+/** Input of `referenceValues.getTatbestandskatalog`: the 6-digit TBNR and options. */
+export interface GetTatbestandInput extends TatbestandGetOptions {
+  /** 6-digit Tatbestandsnummer (TBNR), e.g. `"137618"`. */
+  tbnr: string;
 }

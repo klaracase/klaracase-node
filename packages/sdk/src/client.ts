@@ -10,6 +10,7 @@ import { Datapackages } from "./resources/datapackages.js";
 import { Decisions } from "./resources/decisions.js";
 import { Guidance } from "./resources/guidance.js";
 import { Norms } from "./resources/norms.js";
+import { ReferenceValues } from "./resources/reference-values.js";
 import { ResearchRooms } from "./resources/research-rooms.js";
 import {
   crossTypeSearch,
@@ -93,6 +94,7 @@ export class Klaracase {
   readonly citationCheckDocuments: CitationCheckDocuments;
   readonly corpus: Corpus;
   readonly guidance: Guidance;
+  readonly referenceValues: ReferenceValues;
   readonly researchRooms: ResearchRooms;
 
   private readonly transport: Transport;
@@ -156,6 +158,7 @@ export class Klaracase {
     this.citationChecks = new CitationChecks(transport, this.citationCheckDocuments);
     this.corpus = new Corpus(transport);
     this.guidance = new Guidance(transport);
+    this.referenceValues = new ReferenceValues(transport);
     this.researchRooms = new ResearchRooms(transport);
   }
 

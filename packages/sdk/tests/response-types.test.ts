@@ -14,6 +14,8 @@ import type {
   GuidanceResponse,
   NormResponse,
   ResearchRoomResponse,
+  TatbestandResponse,
+  TatbestandSearchResponse,
 } from "../src/index.js";
 import {
   citationCheckRunKeys,
@@ -28,6 +30,8 @@ import {
   guidanceKeys,
   normKeys,
   researchRoomKeys,
+  tatbestandKeys,
+  tatbestandSearchKeys,
   undeclaredKeys,
 } from "./helpers/key-manifest.js";
 
@@ -43,6 +47,9 @@ import documentsShow from "./fixtures/examples/citation-check-documents.show.jso
 import documentsStore from "./fixtures/examples/citation-check-documents.store.json";
 import guidanceShow from "./fixtures/examples/guidance.show.json";
 import normsShow from "./fixtures/examples/norms.show.json";
+import normsShowTreaty from "./fixtures/examples/norms.show.treaty.json";
+import tatbestandSearch from "./fixtures/examples/reference-values.tatbestandskatalog.json";
+import tatbestandShow from "./fixtures/examples/reference-values.tatbestandskatalog.show.json";
 import researchRoomsStore from "./fixtures/examples/research-rooms.store.json";
 import crossTypeSearch from "./fixtures/examples/search.json";
 
@@ -88,6 +95,9 @@ describe("example bodies fit the response types", () => {
     expectTypeOf(decisionsShow).toExtend<Widen<DecisionResponse>>();
     expectTypeOf(guidanceShow).toExtend<Widen<GuidanceResponse>>();
     expectTypeOf(normsShow).toExtend<Widen<NormResponse>>();
+    expectTypeOf(normsShowTreaty).toExtend<Widen<NormResponse>>();
+    expectTypeOf(tatbestandSearch).toExtend<Widen<TatbestandSearchResponse>>();
+    expectTypeOf(tatbestandShow).toExtend<Widen<TatbestandResponse>>();
     expectTypeOf(researchRoomsStore).toExtend<Widen<ResearchRoomResponse>>();
     expectTypeOf(crossTypeSearch).toExtend<Widen<CrossTypeSearchResponse>>();
   });
@@ -135,6 +145,17 @@ const samples: Sample[] = [
   { file: "examples/decisions.show", body: decisionsShow, keys: decisionKeys },
   { file: "examples/guidance.show", body: guidanceShow, keys: guidanceKeys },
   { file: "examples/norms.show", body: normsShow, keys: normKeys },
+  { file: "examples/norms.show.treaty", body: normsShowTreaty, keys: normKeys },
+  {
+    file: "examples/reference-values.tatbestandskatalog",
+    body: tatbestandSearch,
+    keys: tatbestandSearchKeys,
+  },
+  {
+    file: "examples/reference-values.tatbestandskatalog.show",
+    body: tatbestandShow,
+    keys: tatbestandKeys,
+  },
   { file: "examples/research-rooms.store", body: researchRoomsStore, keys: researchRoomKeys },
   { file: "examples/search", body: crossTypeSearch, keys: crossTypeSearchKeys },
   {

@@ -6,7 +6,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 120,
-      "description": "The norm as cited, for example § 535 BGB or Art. 6 DSGVO."
+      "description": "The norm as cited, for example § 535 BGB, Art. 6 DSGVO or § 4 GlüStV 2021."
     },
     "jurisdiction": {
       "type": "string",

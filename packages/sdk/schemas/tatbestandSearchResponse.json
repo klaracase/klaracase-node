@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "api_version": {
+      "type": "string"
+    },
+    "changelog_url": {
+      "type": "string"
+    },
+    "credits": {
+      "type": "object",
+      "properties": {
+        "metered": {
+          "type": "boolean"
+        },
+        "cost": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "credits_remaining": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "api_budget": {
+          "type": "object",
+          "properties": {
+            "cents": {
+              "type": "number"
+            },
+            "rate_cents_per_credit": {
+              "type": "number"
+            },
+            "credits_at_rate": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "cents",
+            "rate_cents_per_credit",
+            "credits_at_rate"
+          ],
+          "additionalProperties": {}
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "covered_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refinements_left": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "metered",
+        "cost",
+        "credits_remaining"
+      ],
+      "additionalProperties": {}
+    },
+    "ignored_parameters": {},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tbnr": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "regelsatz_eur": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "points": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "driving_ban": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "probation_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "norms": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bkat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "table": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "qualifier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attribution": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tbnr",
+          "text",
+          "regelsatz_eur",
+          "unit",
+          "points",
+          "driving_ban",
+          "probation_category",
+          "norms",
+          "bkat",
+          "table",
+          "qualifier",
+          "valid_from",
+          "valid_to",
+          "attribution",
+          "source_url"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "total_returned": {
+      "type": "number"
+    },
+    "has_more": {
+      "type": "boolean"
+    },
+    "as_of": {
+      "type": "string"
+    },
+    "filters_applied": {
+      "type": "object",
+      "properties": {
+        "tbnr": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "as_of": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "catalogue": {
+          "type": "string"
+        },
+        "edition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "as_of": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "catalogue",
+        "edition",
+        "as_of",
+        "attribution",
+        "url"
+      ],
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "api_version",
+    "changelog_url",
+    "credits",
+    "entries",
+    "total_returned",
+    "has_more",
+    "as_of",
+    "filters_applied",
+    "source"
+  ],
+  "additionalProperties": {},
+  "title": "tatbestandSearchResponse"
+}

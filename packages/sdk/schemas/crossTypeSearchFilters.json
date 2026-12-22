@@ -23,7 +23,7 @@
         "patent",
         "unbekannt"
       ],
-      "description": "Court jurisdiction (Gerichtsbarkeit), not the legal subject area."
+      "description": "Court jurisdiction (Gerichtsbarkeit), not the legal subject area. \"patent\" covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under \"ordentlich\"."
     },
     "date_from": {
       "type": "string",
@@ -62,8 +62,8 @@
       "description": "Decisions that cite this norm, for example § 906 BGB."
     },
     "cited_statutes": {
-      "description": "Decisions that cite any section of these statutes. At most 5.",
-      "maxItems": 5,
+      "description": "Decisions that cite any section of these statutes. At most 8.",
+      "maxItems": 8,
       "type": "array",
       "items": {
         "type": "string",
@@ -78,7 +78,13 @@
           "BBauG",
           "BauNVO",
           "StVG",
-          "StVO"
+          "StVO",
+          "FeV",
+          "StVZO",
+          "FZV",
+          "PflVG",
+          "BKatV",
+          "KfzPflVV"
         ]
       }
     },

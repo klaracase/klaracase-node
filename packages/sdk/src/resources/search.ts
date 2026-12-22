@@ -17,6 +17,7 @@ export interface CrossTypeSearchFilters {
   /** Narrows the laws section only. `DE`, `EU` or `XI`. */
   jurisdiction?: Open<"DE" | "EU" | "XI"> | undefined;
   court?: string | undefined;
+  /** Court jurisdiction (Gerichtsbarkeit), not a legal subject area. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`. */
   branch?: Branch | undefined;
   /** `YYYY-MM-DD`, inclusive. */
   date_from?: string | undefined;

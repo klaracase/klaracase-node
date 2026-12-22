@@ -34,14 +34,20 @@ import type {
   GetDocumentInput,
   GetGuidanceInput,
   GetNormInput,
+  GetTatbestandInput,
   GuidanceGetOptions,
   GuidanceResponse,
   ListFacetsInput,
+  LookupTatbestandInput,
   NormGetOptions,
   NormResponse,
   ResearchRoomCreateParams,
   ResearchRoomResponse,
   SearchDecisionsInput,
+  TatbestandGetOptions,
+  TatbestandResponse,
+  TatbestandSearchParams,
+  TatbestandSearchResponse,
 } from "../src/index.js";
 import * as schemas from "../src/schemas/index.js";
 
@@ -135,6 +141,18 @@ describe("schema types equal the SDK types", () => {
     expectTypeOf<Infer<typeof schemas.citationCheckCreateParamsSchema>>().toEqualTypeOf<
       Known<CitationCheckCreateParams>
     >();
+    expectTypeOf<Infer<typeof schemas.tatbestandSearchParamsSchema>>().toEqualTypeOf<
+      Known<TatbestandSearchParams>
+    >();
+    expectTypeOf<Infer<typeof schemas.lookupTatbestandInputSchema>>().toEqualTypeOf<
+      Known<LookupTatbestandInput>
+    >();
+    expectTypeOf<Infer<typeof schemas.tatbestandGetOptionsSchema>>().toEqualTypeOf<
+      Known<TatbestandGetOptions>
+    >();
+    expectTypeOf<Infer<typeof schemas.getTatbestandInputSchema>>().toEqualTypeOf<
+      Known<GetTatbestandInput>
+    >();
   });
 
   it("shared pieces and response bodies", () => {
@@ -175,6 +193,12 @@ describe("schema types equal the SDK types", () => {
     expectTypeOf<Infer<typeof schemas.crossTypeSearchResponseSchema>>().toEqualTypeOf<
       Known<CrossTypeSearchResponse>
     >();
+    expectTypeOf<Infer<typeof schemas.tatbestandSearchResponseSchema>>().toEqualTypeOf<
+      Known<TatbestandSearchResponse>
+    >();
+    expectTypeOf<Infer<typeof schemas.tatbestandResponseSchema>>().toEqualTypeOf<
+      Known<TatbestandResponse>
+    >();
   });
 });
 
@@ -196,6 +220,9 @@ const responseSamples: Array<[string, z.ZodMiniType]> = [
   ["examples/decisions.show", schemas.decisionResponseSchema],
   ["examples/guidance.show", schemas.guidanceResponseSchema],
   ["examples/norms.show", schemas.normResponseSchema],
+  ["examples/norms.show.treaty", schemas.normResponseSchema],
+  ["examples/reference-values.tatbestandskatalog", schemas.tatbestandSearchResponseSchema],
+  ["examples/reference-values.tatbestandskatalog.show", schemas.tatbestandResponseSchema],
   ["examples/research-rooms.store", schemas.researchRoomResponseSchema],
   ["examples/search", schemas.crossTypeSearchResponseSchema],
   ["conformance/bodies/corpus.coverage.not_metered", schemas.corpusCoverageResponseSchema],
@@ -285,9 +312,34 @@ describe("request schemas", () => {
     expect(
       bad(search, {
         query: "Untreue",
-        cited_statutes: ["StGB", "StPO", "InsO", "DSGVO", "GDPR", "BDSG"],
+        cited_statutes: ["StVG", "StVO", "FeV", "StVZO", "FZV", "PflVG", "BKatV", "KfzPflVV"],
+      }),
+    ).toBe(true);
+    expect(
+      bad(search, {
+        query: "Untreue",
+        cited_statutes: [
+          "StGB",
+          "StVG",
+          "StVO",
+          "FeV",
+          "StVZO",
+          "FZV",
+          "PflVG",
+          "BKatV",
+          "KfzPflVV",
+        ],
       }),
     ).toBe(false);
+    expect(bad(schemas.tatbestandSearchParamsSchema, {})).toBe(false);
+    expect(bad(schemas.tatbestandSearchParamsSchema, { tbnr: "12345" })).toBe(false);
+    expect(bad(schemas.tatbestandSearchParamsSchema, { query: "x" })).toBe(false);
+    expect(bad(schemas.tatbestandSearchParamsSchema, { query: "Rotlicht", limit: 26 })).toBe(false);
+    expect(bad(schemas.tatbestandSearchParamsSchema, { tbnr: "137618", as_of: "2026-12-16" })).toBe(
+      true,
+    );
+    expect(bad(schemas.getTatbestandInputSchema, { tbnr: "137618" })).toBe(true);
+    expect(bad(schemas.getTatbestandInputSchema, { tbnr: "invalid" })).toBe(false);
     expect(bad(schemas.getDecisionInputSchema, { id: "1 StR 185/01", max_chars: 100 })).toBe(false);
     expect(bad(schemas.getDecisionInputSchema, { id: "" })).toBe(false);
     expect(bad(schemas.getCitationGraphInputSchema, { id: "x", depth: 3 })).toBe(false);

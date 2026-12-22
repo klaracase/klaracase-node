@@ -21,6 +21,7 @@ import createResearchRoomInputJson from "../../schemas/createResearchRoomInput.j
 import getDecisionInputJson from "../../schemas/getDecisionInput.json";
 import getGuidanceInputJson from "../../schemas/getGuidanceInput.json";
 import getNormInputJson from "../../schemas/getNormInput.json";
+import lookupTatbestandInputJson from "../../schemas/lookupTatbestandInput.json";
 import searchDecisionsInputJson from "../../schemas/searchDecisionsInput.json";
 import type { Klaracase } from "../client.js";
 import { KlaracaseError } from "../errors.js";
@@ -30,6 +31,7 @@ import type {
   GetDecisionInput,
   GetGuidanceInput,
   GetNormInput,
+  LookupTatbestandInput,
   SearchDecisionsInput,
 } from "../inputs.js";
 import type { RequestOptions } from "../types.js";
@@ -42,9 +44,10 @@ export type ToolName =
   | "searchDecisions"
   | "getDecision"
   | "getNorm"
-  | "checkCitations"
   | "getGuidance"
-  | "createResearchRoom";
+  | "lookupTatbestand"
+  | "createResearchRoom"
+  | "checkCitations";
 
 /** One tool, in a shape that maps onto every agent framework. */
 export interface ToolDefinition {
@@ -59,9 +62,10 @@ export interface ToolArguments {
   searchDecisions: SearchDecisionsInput;
   getDecision: GetDecisionInput;
   getNorm: GetNormInput;
-  checkCitations: CheckCitationsInput;
   getGuidance: GetGuidanceInput;
+  lookupTatbestand: LookupTatbestandInput;
   createResearchRoom: CreateResearchRoomInput;
+  checkCitations: CheckCitationsInput;
 }
 
 /**
@@ -85,7 +89,7 @@ export const tools: readonly ToolDefinition[] = [
   {
     name: "getNorm",
     description:
-      "Read the current text of one German or EU norm by its citation, for example § 535 BGB. Free within the daily statute allowance.",
+      "Read the current text of one German federal, EU or interstate treaty (Staatsvertrag) norm by its citation, for example § 535 BGB, Art. 6 DSGVO or § 4 GlüStV 2021. Free within the daily statute allowance.",
     inputSchema: getNormInputJson,
   },
   {
@@ -93,6 +97,12 @@ export const tools: readonly ToolDefinition[] = [
     description:
       "Read one German administrative guidance text (Verwaltungsanweisung) by citation, such as a BMF letter or a Richtlinie section (e.g. R 4.5 EStR). Costs 1 credit per letter or section per credit period. A set without a section returns its contents free.",
     inputSchema: getGuidanceInputJson,
+  },
+  {
+    name: "lookupTatbestand",
+    description:
+      "Look up German traffic offence codes (Tatbestandsnummer, TBNR), Regelsatz fines in EUR, FAER points, driving bans, probation categories and cited norms in the KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI). Provide tbnr or query. Free (0 credits).",
+    inputSchema: lookupTatbestandInputJson,
   },
   {
     name: "createResearchRoom",
@@ -114,6 +124,7 @@ export interface ToolClient {
   norms: Pick<Klaracase["norms"], "get">;
   citationChecks: Pick<Klaracase["citationChecks"], "create">;
   guidance?: Pick<Klaracase["guidance"], "get">;
+  referenceValues?: Pick<Klaracase["referenceValues"], "searchTatbestandskatalog">;
   researchRooms?: Pick<Klaracase["researchRooms"], "create">;
 }
 
@@ -266,6 +277,14 @@ async function dispatch(
       const body = await client.guidance.get(reference, { ...rest, max_chars }, request);
       return { body, result: body };
     }
+    case "lookupTatbestand": {
+      if (client.referenceValues === undefined) {
+        throw new Error("client.referenceValues is not configured on this ToolClient.");
+      }
+      const params = input as unknown as LookupTatbestandInput;
+      const body = await client.referenceValues.searchTatbestandskatalog(params, request);
+      return { body, result: body };
+    }
     case "createResearchRoom": {
       if (client.researchRooms === undefined) {
         throw new Error("client.researchRooms is not configured on this ToolClient.");
@@ -301,7 +320,7 @@ async function dispatch(
 
 /** Credits a call can cost at most. A repeat in the same credit period costs 0, so this is an upper bound. */
 function estimatePrice(name: ToolName, input: Record<string, unknown>): number {
-  if (name === "getNorm") return 0;
+  if (name === "getNorm" || name === "lookupTatbestand") return 0;
   if (name === "getGuidance") return 1;
   if (name === "getDecision") return 2;
   if (name === "createResearchRoom") {
@@ -321,6 +340,7 @@ function normalizeToolName(name: string): ToolName | string {
     get_norm: "getNorm",
     check_citations: "checkCitations",
     get_guidance: "getGuidance",
+    lookup_tatbestand: "lookupTatbestand",
     create_research_room: "createResearchRoom",
   };
   return map[name] ?? (name as ToolName);
@@ -336,6 +356,13 @@ function checkArguments(tool: ToolDefinition, args: unknown): string | null {
   for (const key of required) {
     if (input[key] === undefined || input[key] === null)
       return `The argument "${key}" is required.`;
+  }
+  if (
+    tool.name === "lookupTatbestand" &&
+    (input["tbnr"] === undefined || input["tbnr"] === null) &&
+    (input["query"] === undefined || input["query"] === null)
+  ) {
+    return 'Provide either "tbnr" or "query".';
   }
   const properties = (tool.inputSchema["properties"] ?? {}) as Record<string, { type?: string }>;
   for (const [key, value] of Object.entries(input)) {

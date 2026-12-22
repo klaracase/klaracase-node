@@ -15,38 +15,44 @@ import normExample from "./fixtures/examples/norms.show.json";
 import guidanceExample from "./fixtures/examples/guidance.show.json";
 import researchRoomsExample from "./fixtures/examples/research-rooms.store.json";
 import searchExample from "./fixtures/examples/decisions.search.json";
+import tatbestandExample from "./fixtures/examples/reference-values.tatbestandskatalog.json";
 
 function mockClient() {
   const search = vi.fn(async (..._args: unknown[]) => searchExample);
   const get = vi.fn(async (..._args: unknown[]) => decisionExample);
   const norm = vi.fn(async (..._args: unknown[]) => normExample);
   const getGuidance = vi.fn(async (..._args: unknown[]) => guidanceExample);
+  const searchTatbestand = vi.fn(async (..._args: unknown[]) => tatbestandExample);
   const createRoom = vi.fn(async (..._args: unknown[]) => researchRoomsExample);
   const create = vi.fn(async (..._args: unknown[]) => runExample);
   const client = {
     decisions: { search, get },
     norms: { get: norm },
     guidance: { get: getGuidance },
+    referenceValues: { searchTatbestandskatalog: searchTatbestand },
     researchRooms: { create: createRoom },
     citationChecks: { create },
   } as unknown as ToolClient;
-  return { client, search, get, norm, getGuidance, createRoom, create };
+  return { client, search, get, norm, getGuidance, searchTatbestand, createRoom, create };
 }
 
 describe("tools", () => {
-  it("has six tools with names, descriptions and JSON Schema inputs", () => {
+  it("has seven tools with names, descriptions and JSON Schema inputs", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
       "searchDecisions",
       "getDecision",
       "getNorm",
       "getGuidance",
+      "lookupTatbestand",
       "createResearchRoom",
       "checkCitations",
     ]);
     for (const tool of tools) {
       expect(tool.description.length).toBeGreaterThan(20);
       expect(tool.inputSchema["type"]).toBe("object");
-      expect(Array.isArray(tool.inputSchema["required"])).toBe(true);
+      if (tool.inputSchema["required"] !== undefined) {
+        expect(Array.isArray(tool.inputSchema["required"])).toBe(true);
+      }
     }
   });
 
@@ -352,5 +358,26 @@ describe("callTool budget", () => {
 
     await callTool(client, "createResearchRoom", { question: "Eigenbedarf?", confirmed: false });
     expect(createRoom).toHaveBeenCalledWith({ question: "Eigenbedarf?", confirmed: false }, {});
+  });
+
+  it("dispatches lookupTatbestand (and lookup_tatbestand alias) with 0 credit cost", async () => {
+    const { client, searchTatbestand } = mockClient();
+    const zeroBudget: ToolBudget = { credits: 0 };
+    const result = await callTool(
+      client,
+      "lookupTatbestand",
+      { query: "Rotlicht", limit: 10 },
+      { budget: zeroBudget },
+    );
+    expect(result).toBe(tatbestandExample);
+    expect(searchTatbestand).toHaveBeenCalledWith({ query: "Rotlicht", limit: 10 }, {});
+    expect(zeroBudget.credits).toBe(0);
+
+    await callTool(client, "lookup_tatbestand", { tbnr: "137618", as_of: "2026-12-16" });
+    expect(searchTatbestand).toHaveBeenLastCalledWith({ tbnr: "137618", as_of: "2026-12-16" }, {});
+
+    expect(await callTool(client, "lookupTatbestand", {})).toMatchObject({
+      error: { code: "invalid_arguments" },
+    });
   });
 });

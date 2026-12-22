@@ -40,28 +40,29 @@ klaracaseTools(client, { tools: ["searchDecisions", "getNorm"] });
 
 ## Tools
 
-| Tool                 | API call                          | Credits                       |
-| -------------------- | --------------------------------- | ----------------------------- |
-| `searchDecisions`    | `GET /decisions/search`           | 1                             |
-| `getDecision`        | `GET /decisions/{id}`             | 2                             |
-| `getNorm`            | `GET /norms/{reference}`          | 0 (daily allowance)           |
-| `getGuidance`        | `GET /guidance/{reference}`       | 1                             |
-| `createResearchRoom` | `POST /research-rooms`            | preview 0 / 10 credits stored |
-| `checkCitations`     | `POST /citation-checks` with text | 5 credits up to 50,000 chars  |
+| Tool                 | API call                                   | Credits                       |
+| -------------------- | ------------------------------------------ | ----------------------------- |
+| `searchDecisions`    | `GET /decisions/search`                    | 1                             |
+| `getDecision`        | `GET /decisions/{id}`                      | 2                             |
+| `getNorm`            | `GET /norms/{reference}`                   | 0 (daily allowance)           |
+| `getGuidance`        | `GET /guidance/{reference}`                | 1                             |
+| `lookupTatbestand`   | `GET /reference-values/tatbestandskatalog` | 0                             |
+| `createResearchRoom` | `POST /research-rooms`                     | preview 0 / 10 credits stored |
+| `checkCitations`     | `POST /citation-checks` with text          | 5 credits up to 50,000 chars  |
 
 This package is a thin wrapper over `@klaracase/sdk/tools`. The descriptions, the input schemas and
 the dispatch come from there. The input schemas use the parameter names of the REST API. The zod
 schemas are exported too: `searchDecisionsInput`, `getDecisionInput`, `getNormInput`,
-`getGuidanceInput`, `createResearchRoomInput` and `checkCitationsInput`.
+`getGuidanceInput`, `lookupTatbestandInput`, `createResearchRoomInput` and `checkCitationsInput`.
 
 Options of `klaracaseTools(client, options)`:
 
-- `tools`: the names of the tools to return. Default: all six.
+- `tools`: the names of the tools to return. Default: all seven.
 - `maxChars`: the most characters of text a result carries. Default 4000.
 - `budget`: `{ credits: 20 }`. A call whose price does not fit is not sent.
 - `timeout`, `maxRetries`, `headers`: passed to every call.
 
-The AI SDK `abortSignal` cancels the request. `cited_statutes` takes at most 5 statutes, as on the
+The AI SDK `abortSignal` cancels the request. `cited_statutes` takes at most 8 statutes, as on the
 server. `checkCitations` returns a slim run: `id`, `status`, `verdict_counts`, `unique_citations` and
 per finding the verdict, the text and the offsets. Read `status` before you rely on the verdicts.
 

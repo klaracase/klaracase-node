@@ -5,6 +5,7 @@ import type { ApiEnvelope, Branch, Count, Open, RequestOptions, WithMeta } from 
 
 /** Arguments of `GET /corpus/coverage`. */
 export interface CorpusCoverageOptions {
+  /** Scope the report to one Gerichtsbarkeit slug. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal. */
   branch?: Branch | undefined;
   /** Cap on the per-court rows, 1 to 100. Default 20. */
   top?: number | undefined;
@@ -55,9 +56,11 @@ export interface CoverageRange {
   label: string;
   from: string;
   until: string | null;
+  /** @deprecated Always empty since API 0.125.0. */
   sources: string[];
   exhaustive: boolean;
   ocr: boolean;
+  /** @deprecated Always empty since API 0.125.0. */
   note: string;
   holdings_earliest: string | null;
 }

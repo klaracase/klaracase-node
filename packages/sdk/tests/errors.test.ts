@@ -153,6 +153,45 @@ describe("HTTP errors", () => {
     expect(error.candidates).toBeUndefined();
   });
 
+  it("maps 422 edition_not_in_force to a non-retryable ValidationError", async () => {
+    const problem = {
+      type: "https://klaracase.de/docs/api/errors#edition_not_in_force",
+      title: "Unprocessable Content",
+      status: 422,
+      detail: "GlüStV 2021 was not in force on 2015-01-01.",
+      code: "edition_not_in_force",
+      requested_reference: "§ 4 GlüStV 2021",
+    };
+    const error = await failureOf(
+      clientAnswering(problem).norms.get("§ 4 GlüStV 2021", { as_of: "2015-01-01" }),
+    );
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error.status).toBe(422);
+    expect(error.code).toBe("edition_not_in_force");
+    expect(error.retryable).toBe(false);
+    expect(error.extra["requested_reference"]).toBe("§ 4 GlüStV 2021");
+  });
+
+  it.each(["edition_unknown", "treaty_copy_unavailable", "treaty_version_not_held"] as const)(
+    "reads treaty not_found detail_code %s on NotFoundError",
+    async (detailCode) => {
+      const problem = {
+        type: "https://klaracase.de/docs/api/errors#not_found",
+        title: "Not Found",
+        status: 404,
+        detail: "Treaty provision not found.",
+        code: "not_found",
+        detail_code: detailCode,
+        requested_reference: "§ 4 GlüStV 2099",
+      };
+      const error = await failureOf(clientAnswering(problem).norms.get("§ 4 GlüStV 2099"));
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect((error as NotFoundError).detail_code).toBe(detailCode);
+      expect(error.extra["detail_code"]).toBe(detailCode);
+      expect(error.retryable).toBe(false);
+    },
+  );
+
   it("types unit, cap and resets_at of the volume cap and exposes the wait", async () => {
     const error = await failureOf(clientAnswering(volumeCap).corpus.coverage());
     expect(error).toBeInstanceOf(RateLimitError);

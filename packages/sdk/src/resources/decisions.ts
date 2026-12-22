@@ -25,6 +25,7 @@ import type {
 export interface DecisionSearchFilters {
   /** Court name as in `corpus.facets("court_name")`. */
   court?: string | undefined;
+  /** Court jurisdiction (Gerichtsbarkeit), not a legal subject area. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`. */
   branch?: Branch | undefined;
   document_type?: DocumentType | undefined;
   /** One canonical statute token, for example `§ 906 BGB`. */

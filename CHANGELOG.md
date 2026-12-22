@@ -7,6 +7,24 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Synced SDK with API contract 0.125.0 (covering 0.123.0, 0.124.0, and 0.125.0).
+- New `referenceValues` resource (`client.referenceValues.searchTatbestandskatalog(params)` and
+  `client.referenceValues.getTatbestandskatalog(tbnr, options?)`) for the KBA Bundeseinheitlicher
+  Tatbestandskatalog (BT-KAT-OWI), free of credits, with full TypeScript types, Zod schemas, JSON
+  Schema files, and key manifests.
+- `@klaracase/sdk/tools` and `@klaracase/ai-sdk`: added `lookupTatbestand` (alias
+  `lookup_tatbestand`) tool and `lookupTatbestandInput` schema.
+- Interstate treaty (Staatsvertrag) support on `client.norms.get`: added optional `treaty`
+  disclosure block (`NormTreaty` and nested types) to `NormResponse`, added `edition_not_in_force`
+  (HTTP 422, non-retryable) to `KlaracaseErrorCode`, and exposed `NotFoundError.detail_code`
+  (`NormNotFoundDetailCode`, including `edition_unknown`, `treaty_copy_unavailable`, and
+  `treaty_version_not_held`).
+- Widened `CITED_STATUTES` with `FeV`, `StVZO`, `FZV`, `PflVG`, `BKatV`, and `KfzPflVV`, and raised
+  `MAX_CITED_STATUTES` from 5 to 8.
+- Documented `branch: "patent"` to cover both the Bundespatentgericht and the EPO Boards of Appeal.
+- Marked `CoverageRange.sources` and `CoverageRange.note` as `@deprecated` (always empty since API
+  0.125.0) while keeping their wire types (`string[]` and `string`).
+
 - Synced SDK with API contract 0.122.0.
 - New `guidance` resource (`client.guidance.get(reference, options?)`) to read German administrative guidance texts (BMF letters and guideline sections such as EStR, UStAE) with optional `section` and `max_chars` query parameters.
 - New `researchRooms` resource (`client.researchRooms.create(params)`) to preview and create research rooms via `POST /research-rooms`.

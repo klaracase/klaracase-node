@@ -3,7 +3,11 @@
  * and so do the schemas in `@klaracase/sdk/schemas`. One list, one source.
  */
 
-/** Court jurisdictions (Gerichtsbarkeit). A branch is not a legal subject area. */
+/**
+ * Court jurisdictions (Gerichtsbarkeit). A branch is not a legal subject area. `"patent"` covers
+ * the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under
+ * `"ordentlich"`.
+ */
 export const BRANCHES = [
   "ordentlich",
   "verwaltung",
@@ -41,6 +45,12 @@ export const CITED_STATUTES = [
   "BauNVO",
   "StVG",
   "StVO",
+  "FeV",
+  "StVZO",
+  "FZV",
+  "PflVG",
+  "BKatV",
+  "KfzPflVV",
 ] as const;
 
 /** Directions of the citation graph around a decision. */
@@ -63,4 +73,4 @@ export const FACET_FIELDS = [
 ] as const;
 
 /** The most statutes the `cited_statutes` filter takes in one call. */
-export const MAX_CITED_STATUTES = 5;
+export const MAX_CITED_STATUTES = 8;

@@ -56,6 +56,7 @@ export type KlaracaseErrorCode =
   | "invalid_reference"
   | "range_not_supported"
   | "historical_version_unavailable"
+  | "edition_not_in_force"
   | "ambiguous"
   | "sections_unavailable"
   | "section_not_found"
@@ -282,9 +283,34 @@ export class PermissionError extends KlaracaseError {
   }
 }
 
-/** 404. */
+/**
+ * Machine-readable sub-code carried in `detail_code` on a 404 `not_found` norm lookup.
+ * Interstate treaty lookups may return `edition_unknown`, `treaty_copy_unavailable`, or
+ * `treaty_version_not_held`. Open union for forward compatibility.
+ */
+export type NormNotFoundDetailCode =
+  | "statute_unknown"
+  | "section_unknown"
+  | "state_law_out_of_scope"
+  | "edition_unknown"
+  | "treaty_copy_unavailable"
+  | "treaty_version_not_held"
+  | (string & {});
+
+/**
+ * 404. On norm lookups (`GET /norms/{reference}`), `detail_code` may explain why a norm was not
+ * found: `statute_unknown`, `section_unknown`, `state_law_out_of_scope`, or for interstate
+ * treaties `edition_unknown`, `treaty_copy_unavailable`, `treaty_version_not_held`.
+ */
 export class NotFoundError extends KlaracaseError {
   override name = "NotFoundError";
+  /** Machine-readable sub-code from `detail_code`, when present on a 404 problem body. */
+  readonly detail_code: NormNotFoundDetailCode | undefined;
+
+  constructor(init: ProblemInit = {}) {
+    super(init);
+    this.detail_code = stringOrUndefined(this.extra["detail_code"]);
+  }
 }
 
 /** 409. */

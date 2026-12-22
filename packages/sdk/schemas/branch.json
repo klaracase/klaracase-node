@@ -11,6 +11,6 @@
     "patent",
     "unbekannt"
   ],
-  "description": "Court jurisdiction (Gerichtsbarkeit), not the legal subject area.",
+  "description": "Court jurisdiction (Gerichtsbarkeit), not the legal subject area. \"patent\" covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under \"ordentlich\".",
   "title": "branch"
 }

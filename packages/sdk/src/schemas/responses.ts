@@ -2,6 +2,7 @@ import * as z from "zod/mini";
 import { BRANCHES, DOCUMENT_TYPES, FACET_FIELDS, SEARCH_MODES } from "../enums.js";
 import {
   countSchema,
+  described,
   envelopeShape,
   nullableNumber,
   nullableString,
@@ -219,10 +220,10 @@ export const corpusCoverageResponseSchema = L({
         label: z.string(),
         from: z.string(),
         until: nullableString,
-        sources: stringList,
+        sources: described(z.array(z.string()), "Deprecated: always empty since API 0.125.0."),
         exhaustive: z.boolean(),
         ocr: z.boolean(),
-        note: z.string(),
+        note: described(z.string(), "Deprecated: always empty since API 0.125.0."),
         holdings_earliest: nullableString,
       }),
     ),
@@ -433,6 +434,87 @@ export const decisionResponseSchema = L({
   ),
 });
 
+const normTreatyLifecycle = open(["current", "superseded", "repealed"] as const);
+
+const normTreatySchema = L({
+  key: z.string(),
+  version_key: z.string(),
+  work: L({
+    key: z.string(),
+    title: z.string(),
+    abbreviation: z.string(),
+  }),
+  edition: L({
+    key: z.string(),
+    label: z.string(),
+    official_title: z.string(),
+    instrument: L({
+      title: z.string(),
+      signed_on: nullableString,
+      signed_note: nullableString,
+      gazette_reference: nullableString,
+      gazette_note: nullableString,
+    }),
+    in_force_from: z.string(),
+    in_force_until: nullableString,
+    lifecycle: normTreatyLifecycle,
+    stand: nullable(
+      L({
+        instrument: z.string(),
+        in_force_from: nullableString,
+      }),
+    ),
+    related_instruments: z.array(
+      L({
+        title: z.string(),
+        signed: optional(nullableString),
+        in_force_from: optional(nullableString),
+        note: optional(nullableString),
+      }),
+    ),
+    lands: z.array(
+      L({
+        state_code: z.string(),
+        in_force_from: nullableString,
+        approval: nullableString,
+        gazette_reference: nullableString,
+        notice: nullableString,
+        status: nullable(open(["official", "lead", "not_found"] as const)),
+      }),
+    ),
+  }),
+  edition_selected_by: open(["citation", "date", "only_edition_holding_provision"] as const),
+  date_used: z.string(),
+  version: L({
+    from: z.string(),
+    until: nullableString,
+  }),
+  other_editions: z.array(
+    L({
+      edition: z.string(),
+      label: z.string(),
+      in_force_from: z.string(),
+      in_force_until: nullableString,
+      lifecycle: normTreatyLifecycle,
+      holds_provision: z.boolean(),
+    }),
+  ),
+  served_copy: L({
+    state_code: nullableString,
+    pinned_as: open(["reference_land", "provision_exception"] as const),
+    source_url: nullableString,
+    retrieved_at: nullableString,
+    valid_from: nullableString,
+    valid_to: nullableString,
+  }),
+  reading: open(["unofficial_consolidated_reading"] as const),
+  reading_notice: z.string(),
+  implementing_laws_note: nullableString,
+  wording_uncertain: z.boolean(),
+  wording_note: nullableString,
+  provision_note: nullableString,
+});
+
 /** Body of `GET /norms/{reference}`. */
 export const normResponseSchema = L({
   ...envelopeShape,
@@ -444,17 +526,17 @@ export const normResponseSchema = L({
     abbreviation: z.string(),
     source_abbreviation: nullableString,
     official_name: nullableString,
-    law_level: nullable(open(["BUND", "EU"] as const)),
+    law_level: nullable(open(["BUND", "EU", "LAND"] as const)),
     jurisdiction: nullable(open(["DE", "EU"] as const)),
     source_url: nullableString,
-    upstream_status: nullable(open(["confirmed"] as const)),
+    upstream_status: nullable(open(["confirmed", "unchecked"] as const)),
     upstream_last_seen_at: nullableString,
     upstream_missing_since: nullableString,
   }),
   norm: L({
     number: z.string(),
     title: nullableString,
-    lifecycle: nullable(open(["current"] as const)),
+    lifecycle: nullable(open(["current", "repealed", "unconfirmed", "superseded"] as const)),
     text: z.string(),
     absatz_identifiers: stringList,
     chars: z.number(),
@@ -465,7 +547,7 @@ export const normResponseSchema = L({
   version: L({
     id: z.string(),
     last_amendment_date: nullableString,
-    last_amendment_date_basis: nullable(open(["source_stand"] as const)),
+    last_amendment_date_basis: nullable(open(["source_stand", "treaty_version"] as const)),
     source_fetched_at: nullableString,
     source_last_seen_at: nullableString,
     as_of: optional(nullableString),
@@ -478,6 +560,7 @@ export const normResponseSchema = L({
     decisions_citing_url: z.string(),
     self_url: z.string(),
   }),
+  treaty: optional(normTreatySchema),
   statutes: optional(
     L({
       remaining: z.number(),
@@ -677,4 +760,55 @@ export const researchRoomResponseSchema = L({
   ),
   allowance: optional(nullable(researchRoomAllowanceSchema)),
   failure: optional(nullableString),
+});
+
+const tatbestandEntrySchema = L({
+  tbnr: z.string(),
+  text: z.string(),
+  regelsatz_eur: nullableNumber,
+  unit: nullableString,
+  points: nullableString,
+  driving_ban: nullableString,
+  probation_category: nullableString,
+  norms: nullableString,
+  bkat: nullableString,
+  table: nullableString,
+  qualifier: nullableString,
+  valid_from: nullableString,
+  valid_to: nullableString,
+  attribution: z.string(),
+  source_url: z.string(),
+});
+
+const tatbestandSourceSchema = L({
+  name: z.string(),
+  catalogue: z.string(),
+  edition: nullableString,
+  as_of: nullableString,
+  attribution: z.string(),
+  url: z.string(),
+});
+
+/** Body of `GET /reference-values/tatbestandskatalog`. */
+export const tatbestandSearchResponseSchema = L({
+  ...envelopeShape,
+  entries: z.array(tatbestandEntrySchema),
+  total_returned: z.number(),
+  has_more: z.boolean(),
+  as_of: z.string(),
+  filters_applied: L({
+    tbnr: optional(z.string()),
+    query: optional(z.string()),
+    as_of: optional(z.string()),
+    limit: optional(z.number()),
+  }),
+  source: tatbestandSourceSchema,
+});
+
+/** Body of `GET /reference-values/tatbestandskatalog/{tbnr}`. */
+export const tatbestandResponseSchema = L({
+  ...envelopeShape,
+  entry: tatbestandEntrySchema,
+  as_of: z.string(),
+  source: tatbestandSourceSchema,
 });

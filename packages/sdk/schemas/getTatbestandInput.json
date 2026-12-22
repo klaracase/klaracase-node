@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tbnr": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "description": "6-digit Tatbestandsnummer (TBNR), e.g. \"141712\"."
+    },
+    "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Optional YYYY-MM-DD date (not in the future): return entries valid on that date instead of today."
+    }
+  },
+  "required": [
+    "tbnr"
+  ],
+  "additionalProperties": false,
+  "title": "getTatbestandInput"
+}

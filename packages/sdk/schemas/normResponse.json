@@ -104,7 +104,7 @@
           "anyOf": [
             {
               "type": "string",
-              "description": "Known values: BUND, EU. Other strings may appear in later releases."
+              "description": "Known values: BUND, EU, LAND. Other strings may appear in later releases."
             },
             {
               "type": "null"
@@ -132,7 +132,7 @@
           "anyOf": [
             {
               "type": "string",
-              "description": "Known values: confirmed. Other strings may appear in later releases."
+              "description": "Known values: confirmed, unchecked. Other strings may appear in later releases."
             },
             {
               "type": "null"
@@ -182,7 +182,7 @@
           "anyOf": [
             {
               "type": "string",
-              "description": "Known values: current. Other strings may appear in later releases."
+              "description": "Known values: current, repealed, unconfirmed, superseded. Other strings may appear in later releases."
             },
             {
               "type": "null"
@@ -255,7 +255,7 @@
           "anyOf": [
             {
               "type": "string",
-              "description": "Known values: source_stand. Other strings may appear in later releases."
+              "description": "Known values: source_stand, treaty_version. Other strings may appear in later releases."
             },
             {
               "type": "null"
@@ -363,6 +363,390 @@
         "decisions_citing",
         "decisions_citing_url",
         "self_url"
+      ],
+      "additionalProperties": {}
+    },
+    "treaty": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "version_key": {
+          "type": "string"
+        },
+        "work": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "abbreviation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "title",
+            "abbreviation"
+          ],
+          "additionalProperties": {}
+        },
+        "edition": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "official_title": {
+              "type": "string"
+            },
+            "instrument": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "signed_on": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "signed_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "gazette_reference": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "gazette_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "title",
+                "signed_on",
+                "signed_note",
+                "gazette_reference",
+                "gazette_note"
+              ],
+              "additionalProperties": {}
+            },
+            "in_force_from": {
+              "type": "string"
+            },
+            "in_force_until": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "lifecycle": {
+              "type": "string",
+              "description": "Known values: current, superseded, repealed. Other strings may appear in later releases."
+            },
+            "stand": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "instrument": {
+                      "type": "string"
+                    },
+                    "in_force_from": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "instrument",
+                    "in_force_from"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "related_instruments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "signed": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "in_force_from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "lands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "state_code": {
+                    "type": "string"
+                  },
+                  "in_force_from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "approval": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gazette_reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "notice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Known values: official, lead, not_found. Other strings may appear in later releases."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "state_code",
+                  "in_force_from",
+                  "approval",
+                  "gazette_reference",
+                  "notice",
+                  "status"
+                ],
+                "additionalProperties": {}
+              }
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "official_title",
+            "instrument",
+            "in_force_from",
+            "in_force_until",
+            "lifecycle",
+            "stand",
+            "related_instruments",
+            "lands"
+          ],
+          "additionalProperties": {}
+        },
+        "edition_selected_by": {
+          "type": "string",
+          "description": "Known values: citation, date, only_edition_holding_provision. Other strings may appear in later releases."
+        },
+        "date_used": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "until": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "from",
+            "until"
+          ],
+          "additionalProperties": {}
+        },
+        "other_editions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "edition": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "in_force_from": {
+                "type": "string"
+              },
+              "in_force_until": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lifecycle": {
+                "type": "string",
+                "description": "Known values: current, superseded, repealed. Other strings may appear in later releases."
+              },
+              "holds_provision": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "edition",
+              "label",
+              "in_force_from",
+              "in_force_until",
+              "lifecycle",
+              "holds_provision"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "served_copy": {
+          "type": "object",
+          "properties": {
+            "state_code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pinned_as": {
+              "type": "string",
+              "description": "Known values: reference_land, provision_exception. Other strings may appear in later releases."
+            },
+            "source_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retrieved_at": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "valid_from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "valid_to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state_code",
+            "pinned_as",
+            "source_url",
+            "retrieved_at",
+            "valid_from",
+            "valid_to"
+          ],
+          "additionalProperties": {}
+        },
+        "reading": {
+          "type": "string",
+          "description": "Known values: unofficial_consolidated_reading. Other strings may appear in later releases."
+        },
+        "reading_notice": {
+          "type": "string"
+        },
+        "implementing_laws_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wording_uncertain": {
+          "type": "boolean"
+        },
+        "wording_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provision_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "version_key",
+        "work",
+        "edition",
+        "edition_selected_by",
+        "date_used",
+        "version",
+        "other_editions",
+        "served_copy",
+        "reading",
+        "reading_notice",
+        "implementing_laws_note",
+        "wording_uncertain",
+        "wording_note",
+        "provision_note"
       ],
       "additionalProperties": {}
     },

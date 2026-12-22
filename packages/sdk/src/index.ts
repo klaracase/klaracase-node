@@ -31,6 +31,7 @@ export {
   type ErrorCode,
   type InsufficientCreditsReason,
   type KlaracaseErrorCode,
+  type NormNotFoundDetailCode,
   type ProblemInit,
 } from "./errors.js";
 export type * from "./types.js";
@@ -62,5 +63,6 @@ export type * from "./resources/citation-checks.js";
 export type * from "./resources/citation-check-documents.js";
 export type * from "./resources/corpus.js";
 export type * from "./resources/guidance.js";
+export type * from "./resources/reference-values.js";
 export type * from "./resources/research-rooms.js";
 export type * from "./inputs.js";

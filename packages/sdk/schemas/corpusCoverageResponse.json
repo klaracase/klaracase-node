@@ -375,7 +375,8 @@
                 "type": "array",
                 "items": {
                   "type": "string"
-                }
+                },
+                "description": "Deprecated: always empty since API 0.125.0."
               },
               "exhaustive": {
                 "type": "boolean"
@@ -384,7 +385,8 @@
                 "type": "boolean"
               },
               "note": {
-                "type": "string"
+                "type": "string",
+                "description": "Deprecated: always empty since API 0.125.0."
               },
               "holdings_earliest": {
                 "type": [
