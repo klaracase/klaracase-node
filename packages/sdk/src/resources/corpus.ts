@@ -9,6 +9,20 @@ export interface CorpusCoverageOptions {
   branch?: Branch | undefined;
   /** Cap on the per-court rows, 1 to 100. Default 20. */
   top?: number | undefined;
+  /**
+   * Optional: return indexed filter values for one facetable field instead of coverage totals
+   * (e.g. `"court_name"`, `"cited_norms"`). `"cited_norms"` requires `facet_norm`.
+   */
+  facet_field?: FacetField | undefined;
+  /** Optional artifact scope when `facet_field` is set: `"decision"` or `"law"`. */
+  facet_type?: "decision" | "law" | undefined;
+  /** Required when `facet_field` is `"cited_norms"`: norm family to list (max 120 characters), e.g. `"§ 543 BGB"`. */
+  facet_norm?: string | undefined;
+  /**
+   * Optional case-insensitive prefix filter for `facet_field` (max 120 characters). Trailing spaces
+   * are preserved and significant (e.g. `"AG "`).
+   */
+  facet_prefix?: string | undefined;
 }
 
 /** Share of a branch by instance level. */
@@ -117,9 +131,23 @@ export class Corpus {
 
   /** Report what the corpus covers. Free. */
   coverage(
+    options?: Omit<CorpusCoverageOptions, "facet_field"> & { facet_field?: undefined },
+    request?: RequestOptions,
+  ): Promise<WithMeta<CorpusCoverageResponse>>;
+  /** Inspect indexed filter values for one facet field via the folded coverage endpoint. Free. */
+  coverage(
+    options: CorpusCoverageOptions & { facet_field: FacetField },
+    request?: RequestOptions,
+  ): Promise<WithMeta<CorpusFacetsResponse>>;
+  /** Report what the corpus covers, or inspect indexed filter values when `facet_field` is set. Free. */
+  coverage(
+    options?: CorpusCoverageOptions,
+    request?: RequestOptions,
+  ): Promise<WithMeta<CorpusCoverageResponse | CorpusFacetsResponse>>;
+  coverage(
     options: CorpusCoverageOptions = {},
     request?: RequestOptions,
-  ): Promise<WithMeta<CorpusCoverageResponse>> {
+  ): Promise<WithMeta<CorpusCoverageResponse | CorpusFacetsResponse>> {
     return this.transport.request(
       { method: "GET", path: "/corpus/coverage", query: options },
       request,

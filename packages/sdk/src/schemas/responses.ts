@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { BRANCHES, DOCUMENT_TYPES, FACET_FIELDS, SEARCH_MODES } from "../enums.js";
+import { BRANCHES, DOCUMENT_TYPES, FACET_FIELDS, SEARCH_MODES, SEARCH_SORTS } from "../enums.js";
 import {
   countSchema,
   described,
@@ -18,7 +18,59 @@ const optional = z.optional;
 const branchOpen = open(BRANCHES);
 const documentTypeOpen = open(DOCUMENT_TYPES);
 const modeOpen = open(SEARCH_MODES);
+const sortOpen = open(SEARCH_SORTS);
 const confidence = open(["high", "medium", "low"] as const);
+
+const proceduralOutcomeSchema = L({
+  state: open(["rechtsmittel_entschieden"] as const),
+  pointer_de: z.string(),
+  rechtsmittel_outcome: open([
+    "aufgehoben",
+    "aufgehoben_und_zurueckverwiesen",
+    "teilweise_aufgehoben",
+    "abgeaendert",
+    "zurueckgewiesen",
+    "verworfen",
+    "unparsed",
+  ] as const),
+  outcome_source: open(["tenor_pattern"] as const),
+  outcome_evidence: nullableString,
+  decided_by: L({
+    artifact_id: z.string(),
+    court: z.string(),
+    date: nullableString,
+    aktenzeichen: z.string(),
+  }),
+});
+
+const verificationSealSchema = L({
+  seal_id: z.string(),
+  verify_url: z.string(),
+  mode: open(["gegner_check", "citation_check", "mcp_corpus_only"] as const),
+  mode_label: z.string(),
+  document_sha256: z.string(),
+  corpus_snapshot_date: nullableString,
+  issued_at: z.string(),
+  total_citations: z.number(),
+  verified_count: z.number(),
+  not_found_count: z.number(),
+  flagged_count: z.number(),
+  scope_disclosure: z.string(),
+});
+
+const decisionPassageMatchSchema = L({
+  rn_start: nullableNumber,
+  rn_end: nullableNumber,
+  section: nullableString,
+  excerpt: z.string(),
+  matched_terms: stringList,
+  match_strength: open(["strong", "partial", "weak"] as const),
+});
+
+const decisionPassageClaimMatchSchema = L({
+  claim: z.string(),
+  matches: z.array(decisionPassageMatchSchema),
+});
 
 /** The verdicts of one citation. */
 export const citationVerdictSchema = open([
@@ -140,6 +192,8 @@ export const citationCheckRunSchema = L({
           ecli: nullableString,
           court: nullableString,
           date: nullableString,
+          procedural_outcomes: optional(z.array(proceduralOutcomeSchema)),
+          procedural_outcome_note: optional(z.string()),
         }),
       ),
       subdivision_check: open(["not_checked"] as const),
@@ -165,6 +219,7 @@ export const citationCheckRunSchema = L({
   completed_at: nullableString,
   created_at: z.string(),
   payload_truncated: z.boolean(),
+  verification_seal: optional(verificationSealSchema),
 });
 
 const courtRow = {
@@ -375,6 +430,8 @@ export const decisionSearchResponseSchema = L({
       source_url: optional(nullableString),
       fortgeltung_checked: z.boolean(),
       fortgeltung_note: z.string(),
+      procedural_outcomes: optional(z.array(proceduralOutcomeSchema)),
+      procedural_outcome_note: optional(z.string()),
       confidence: nullable(confidence),
     }),
   ),
@@ -386,6 +443,7 @@ export const decisionSearchResponseSchema = L({
   truncated: z.boolean(),
   page: z.number(),
   limit: z.number(),
+  sort: optional(sortOpen),
   mode: modeOpen,
   frequently_cited_by_results: unknownList,
   query_expansion: queryExpansionSchema,
@@ -410,9 +468,11 @@ export const decisionResponseSchema = L({
   }),
   fortgeltung_checked: z.boolean(),
   fortgeltung_note: z.string(),
-  full_text: z.string(),
+  procedural_outcomes: optional(z.array(proceduralOutcomeSchema)),
+  procedural_outcome_note: optional(z.string()),
+  full_text: optional(z.string()),
   text_length: z.number(),
-  truncated: z.boolean(),
+  truncated: optional(z.boolean()),
   rn_source: nullable(open(["printed"] as const)),
   rn_source_note: nullableString,
   available_sections: stringList,
@@ -432,6 +492,8 @@ export const decisionResponseSchema = L({
       rn_to: optional(nullableNumber),
     }),
   ),
+  passages_for: optional(z.array(decisionPassageClaimMatchSchema)),
+  passages_for_note: optional(z.string()),
 });
 
 const normTreatyLifecycle = open(["current", "superseded", "repealed"] as const);

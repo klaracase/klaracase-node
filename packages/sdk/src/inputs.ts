@@ -29,7 +29,10 @@ export interface CrossTypeSearchInput extends CrossTypeSearchFilters {
 
 /** Input of `decisions.get`: the id and the slice options. */
 export interface GetDecisionInput extends DecisionGetOptions {
-  /** A decision UUID, an Aktenzeichen or an ECLI. */
+  /**
+   * A decision UUID, an Aktenzeichen, an ECLI, or an official reporter citation (`BVerfGE`, and
+   * corroborated `BGHZ`, `BGHSt`, `BSGE`, `BAGE`, `BFHE`, `BVerwGE`, `BVerfGK`).
+   */
   id: string;
 }
 
@@ -57,12 +60,16 @@ export type AssembleDatapackageInput = DatapackageCreateParams;
 /** Input of `researchRooms.create`. */
 export type CreateResearchRoomInput = ResearchRoomCreateParams;
 
-/** Input of the citation check tool: a text, and optionally the date of the document. */
+/** Input of the citation check tool: a text and optional date, seal and project options. */
 export interface CheckCitationsInput {
   /** The German legal text to check. */
   text: string;
   /** Document date, `YYYY-MM-DD`. */
   reference_date?: string | undefined;
+  /** Set `true` to also issue an append-only, zero-PII `verify.klaracase.de` verification seal at 0 extra credits. Default `false`. */
+  issue_seal?: boolean | undefined;
+  /** Optional workspace project UUID to link this citation check run to. */
+  project_id?: string | undefined;
 }
 
 /** Input of `citationChecks.get`. */

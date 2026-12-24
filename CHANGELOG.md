@@ -7,6 +7,32 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Synced SDK with API contract 0.126.0.
+- Added HTTP 403 feature-module refusal codes (`feature_disabled_by_organization`, `plan_required`,
+  `reseller_tenant_forbidden`, all non-retryable, mapped to `PermissionError`) to
+  `KlaracaseErrorCode` and exposed optional `PermissionError.feature_module`.
+- `client.decisions.search` (`GET /decisions/search`): added optional `spruchkoerper`, `area`, and
+  `sort` (`"relevance" | "most_cited"`, exported as `SEARCH_SORTS` / `SearchSort`) filters; added
+  optional `sort` on `DecisionSearchResponse` and optional `procedural_outcomes` /
+  `procedural_outcome_note` (`ProceduralOutcome`, `ProceduralOutcomeDecidedBy`) on search results.
+- `client.decisions.get` (`GET /decisions/{id}`): added optional `passages_for` (1–5 claim strings,
+  serialized as `passages_for[]=...`), documented official reporter citations (`BVerfGE`,
+  corroborated `BGHZ`/`BGHSt`/`BSGE`/`BAGE`/`BFHE`/`BVerwGE`/`BVerfGK`) on `id`, and added optional
+  `passages_for` (`DecisionPassageClaimMatch`, `DecisionPassageMatch`), `passages_for_note`,
+  `procedural_outcomes`, and `procedural_outcome_note` to `DecisionResponse`.
+- `client.corpus.coverage` (`GET /corpus/coverage`): added optional folded facet parameters
+  `facet_field`, `facet_type`, `facet_norm` (required when `facet_field === "cited_norms"`), and
+  `facet_prefix` (preserving trailing spaces), with overloaded return types returning
+  `CorpusFacetsResponse` when `facet_field` is set.
+- `client.citationChecks.create` and `createFromFile` (`POST /citation-checks`): added optional
+  `issue_seal` and `project_id` body fields, optional `verification_seal` (`VerificationSeal`) on
+  `CitationCheckRun`, and optional `procedural_outcomes` / `procedural_outcome_note` on
+  `MatchedDecision`.
+- `client.researchRooms.create` (`POST /research-rooms`): added optional `project_id` body field.
+- `@klaracase/sdk/tools` and `@klaracase/ai-sdk`: added `corpusCoverage` (alias `corpus_coverage`)
+  tool and `corpusCoverageInput` schema, and wired all new 0.126.0 parameters across the existing
+  tools (`searchDecisions`, `getDecision`, `createResearchRoom`, `checkCitations`).
+
 - Synced SDK with API contract 0.125.0 (covering 0.123.0, 0.124.0, and 0.125.0).
 - New `referenceValues` resource (`client.referenceValues.searchTatbestandskatalog(params)` and
   `client.referenceValues.getTatbestandskatalog(tbnr, options?)`) for the KBA Bundeseinheitlicher

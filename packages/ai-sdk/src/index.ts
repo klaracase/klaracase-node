@@ -1,5 +1,6 @@
 import {
   checkCitationsInputSchema,
+  corpusCoverageInputSchema,
   createResearchRoomInputSchema,
   getDecisionInputSchema,
   getGuidanceInputSchema,
@@ -35,6 +36,8 @@ export const getGuidanceInput: typeof getGuidanceInputSchema = getGuidanceInputS
 /** Input schema of the `lookupTatbestand` tool. Mirrors `GET /reference-values/tatbestandskatalog`. */
 export const lookupTatbestandInput: typeof lookupTatbestandInputSchema =
   lookupTatbestandInputSchema;
+/** Input schema of the `corpusCoverage` tool. Mirrors `GET /corpus/coverage`. */
+export const corpusCoverageInput: typeof corpusCoverageInputSchema = corpusCoverageInputSchema;
 /** Input schema of the `createResearchRoom` tool. Mirrors `POST /research-rooms`. */
 export const createResearchRoomInput: typeof createResearchRoomInputSchema =
   createResearchRoomInputSchema;
@@ -48,7 +51,7 @@ export interface KlaracaseToolsOptions<K extends ToolName = ToolName> extends Pi
   CallToolOptions,
   "maxChars" | "budget" | "timeout" | "maxRetries" | "headers"
 > {
-  /** Names of the tools to return. Default: all seven. */
+  /** Names of the tools to return. Default: all eight. */
   tools?: readonly K[] | undefined;
 }
 
@@ -81,6 +84,7 @@ export interface KlaracaseTools {
   getNorm: Tool<z.infer<typeof getNormInputSchema>, unknown>;
   getGuidance: Tool<z.infer<typeof getGuidanceInputSchema>, unknown>;
   lookupTatbestand: Tool<z.infer<typeof lookupTatbestandInputSchema>, unknown>;
+  corpusCoverage: Tool<z.infer<typeof corpusCoverageInputSchema>, unknown>;
   createResearchRoom: Tool<z.infer<typeof createResearchRoomInputSchema>, unknown>;
   checkCitations: Tool<z.infer<typeof checkCitationsInputSchema>, unknown>;
 }
@@ -115,6 +119,11 @@ function buildTools(client: ToolClient, options: CallToolOptions): KlaracaseTool
       description: definitionOf("lookupTatbestand").description,
       inputSchema: inputSchemaOf("lookupTatbestand", lookupTatbestandInput),
       execute: async (input, { abortSignal }) => run("lookupTatbestand", input, abortSignal),
+    }),
+    corpusCoverage: tool({
+      description: definitionOf("corpusCoverage").description,
+      inputSchema: inputSchemaOf("corpusCoverage", corpusCoverageInput),
+      execute: async (input, { abortSignal }) => run("corpusCoverage", input, abortSignal),
     }),
     createResearchRoom: tool({
       description: definitionOf("createResearchRoom").description,

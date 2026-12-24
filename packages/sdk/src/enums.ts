@@ -22,6 +22,9 @@ export const BRANCHES = [
 /** Retrieval modes of a search. */
 export const SEARCH_MODES = ["keyword", "semantic", "hybrid"] as const;
 
+/** Result orderings of `GET /decisions/search`. */
+export const SEARCH_SORTS = ["relevance", "most_cited"] as const;
+
 /** Document types of a decision. */
 export const DOCUMENT_TYPES = [
   "Urteil",

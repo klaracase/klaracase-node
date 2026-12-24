@@ -1141,6 +1141,8 @@ Corpus overview: what the index covers. Free of credits. Reach it as `client.cor
 
 ###### coverage()
 
+###### Call Signature
+
 > **coverage**(`options?`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`CorpusCoverageResponse`](#corpuscoverageresponse)\>\>
 
 Report what the corpus covers. Free.
@@ -1149,7 +1151,7 @@ Report what the corpus covers. Free.
 
 ###### options?
 
-[`CorpusCoverageOptions`](#corpuscoverageoptions) = `{}`
+`Omit`\<[`CorpusCoverageOptions`](#corpuscoverageoptions), `"facet_field"`\> & `object`
 
 ###### request?
 
@@ -1158,6 +1160,46 @@ Report what the corpus covers. Free.
 ###### Returns
 
 `Promise`\<[`WithMeta`](#withmeta)\<[`CorpusCoverageResponse`](#corpuscoverageresponse)\>\>
+
+###### Call Signature
+
+> **coverage**(`options`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`CorpusFacetsResponse`](#corpusfacetsresponse)\>\>
+
+Inspect indexed filter values for one facet field via the folded coverage endpoint. Free.
+
+###### Parameters
+
+###### options
+
+[`CorpusCoverageOptions`](#corpuscoverageoptions) & `object`
+
+###### request?
+
+[`RequestOptions`](#requestoptions)
+
+###### Returns
+
+`Promise`\<[`WithMeta`](#withmeta)\<[`CorpusFacetsResponse`](#corpusfacetsresponse)\>\>
+
+###### Call Signature
+
+> **coverage**(`options?`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`CorpusCoverageResponse`](#corpuscoverageresponse) \| [`CorpusFacetsResponse`](#corpusfacetsresponse)\>\>
+
+Report what the corpus covers, or inspect indexed filter values when `facet_field` is set. Free.
+
+###### Parameters
+
+###### options?
+
+[`CorpusCoverageOptions`](#corpuscoverageoptions)
+
+###### request?
+
+[`RequestOptions`](#requestoptions)
+
+###### Returns
+
+`Promise`\<[`WithMeta`](#withmeta)\<[`CorpusCoverageResponse`](#corpuscoverageresponse) \| [`CorpusFacetsResponse`](#corpusfacetsresponse)\>\>
 
 ###### facets()
 
@@ -1289,7 +1331,9 @@ for await (const page of client.decisions.citationsAll("VIII ZR 271/17", {}, { m
 
 > **get**(`id`, `options?`, `request?`): `Promise`\<[`WithMeta`](#withmeta)\<[`DecisionResponse`](#decisionresponse)\>\>
 
-Read one decision by UUID, Aktenzeichen or ECLI. Costs 1 credit.
+Read one decision by UUID, Aktenzeichen, ECLI, or official reporter citation (`BVerfGE`, and
+corroborated `BGHZ`, `BGHSt`, `BSGE`, `BAGE`, `BFHE`, `BVerwGE`, `BVerfGK`). Costs 2 credits
+per decision per credit period.
 
 ###### Parameters
 
@@ -2623,7 +2667,8 @@ to `instanceof` when your app may load the ESM and the CJS build, or two version
 
 #### PermissionError
 
-403. The token lacks an ability, or the organization refuses it.
+403. The token lacks an ability, the organization or reseller disabled the feature module,
+the plan lacks capability, or a reseller tenant token called a non-tenant-isolated module.
 
 ##### Extends
 
@@ -2706,6 +2751,14 @@ Every problem member that is not `type`, `title`, `status`, `detail` or `code`.
 ###### Inherited from
 
 [`KlaracaseError`](#klaracaseerror).[`extra`](#extra-7)
+
+###### feature\_module
+
+> `readonly` **feature\_module**: `string` \| `undefined`
+
+The feature module slug refused by the organization, plan, or reseller isolation policy
+(`feature_disabled_by_organization`, `plan_required`, `reseller_tenant_forbidden`), when
+present on a 403 problem body.
 
 ###### headers
 
@@ -4579,9 +4632,21 @@ Present when the call sent arguments the server does not know.
 
 #### CheckCitationsInput
 
-Input of the citation check tool: a text, and optionally the date of the document.
+Input of the citation check tool: a text and optional date, seal and project options.
 
 ##### Properties
+
+###### issue\_seal?
+
+> `optional` **issue\_seal?**: `boolean`
+
+Set `true` to also issue an append-only, zero-PII `verify.klaracase.de` verification seal at 0 extra credits. Default `false`.
+
+###### project\_id?
+
+> `optional` **project\_id?**: `string`
+
+Optional workspace project UUID to link this citation check run to.
 
 ###### reference\_date?
 
@@ -4740,6 +4805,12 @@ Present when the call sent arguments the server does not know.
 > **verdict\_counts**: `Record`\<`string`, `number`\>
 
 Count per verdict. Keys are verdict names.
+
+###### verification\_seal?
+
+> `optional` **verification\_seal?**: [`VerificationSeal`](#verificationseal)
+
+Present when `issue_seal: true` was passed on a completed run.
 
 ***
 
@@ -5070,6 +5141,32 @@ Arguments of `GET /corpus/coverage`.
 > `optional` **branch?**: `"ordentlich"` \| `"verwaltung"` \| `"sozial"` \| `"arbeit"` \| `"finanz"` \| `"verfassung"` \| `"patent"` \| `"unbekannt"`
 
 Scope the report to one Gerichtsbarkeit slug. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal.
+
+###### facet\_field?
+
+> `optional` **facet\_field?**: [`FacetField`](#facetfield)
+
+Optional: return indexed filter values for one facetable field instead of coverage totals
+(e.g. `"court_name"`, `"cited_norms"`). `"cited_norms"` requires `facet_norm`.
+
+###### facet\_norm?
+
+> `optional` **facet\_norm?**: `string`
+
+Required when `facet_field` is `"cited_norms"`: norm family to list (max 120 characters), e.g. `"§ 543 BGB"`.
+
+###### facet\_prefix?
+
+> `optional` **facet\_prefix?**: `string`
+
+Optional case-insensitive prefix filter for `facet_field` (max 120 characters). Trailing spaces
+are preserved and significant (e.g. `"AG "`).
+
+###### facet\_type?
+
+> `optional` **facet\_type?**: `"decision"` \| `"law"`
+
+Optional artifact scope when `facet_field` is set: `"decision"` or `"law"`.
 
 ###### top?
 
@@ -5550,6 +5647,12 @@ replace `Authorization`.
 
 [`UploadOptions`](#uploadoptions).[`headers`](#headers-22)
 
+###### issue\_seal?
+
+> `optional` **issue\_seal?**: `boolean`
+
+Set `true` to also issue a zero-PII verification seal at 0 extra credits. Default `false`.
+
 ###### maxRetries?
 
 > `optional` **maxRetries?**: `number`
@@ -5559,6 +5662,12 @@ Retries on 429, on 503 and (GET only) on transport errors. Overrides the client 
 ###### Inherited from
 
 [`UploadOptions`](#uploadoptions).[`maxRetries`](#maxretries-4)
+
+###### project\_id?
+
+> `optional` **project\_id?**: `string`
+
+Optional workspace project UUID to link this citation check run to.
 
 ###### reference\_date?
 
@@ -6762,6 +6871,14 @@ Disambiguates an Aktenzeichen. Ignored for a UUID.
 
 Minimum 500. Default 40000.
 
+###### passages\_for?
+
+> `optional` **passages\_for?**: readonly `string`[]
+
+Optional 1 to 5 claim strings (5 to 500 characters each). Returns local verbatim passage
+matches with Randnummer and section anchors in `passages_for` and `passages_for_note`. Sent as
+`passages_for[]=...`.
+
 ###### rn\_from?
 
 > `optional` **rn\_from?**: `number`
@@ -6779,6 +6896,54 @@ Last Randnummer to return, inclusive.
 > `optional` **section?**: [`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>
 
 `Tenor`, `Leitsatz`, `Tatbestand` or `Gründe`, in any case.
+
+***
+
+#### DecisionPassageClaimMatch
+
+Verbatim passage matches for one claim passed in `passages_for`.
+
+##### Properties
+
+###### claim
+
+> **claim**: `string`
+
+###### matches
+
+> **matches**: [`DecisionPassageMatch`](#decisionpassagematch)[]
+
+***
+
+#### DecisionPassageMatch
+
+One verbatim passage located locally inside a decision for a claim in `passages_for`.
+
+##### Properties
+
+###### excerpt
+
+> **excerpt**: `string`
+
+###### match\_strength
+
+> **match\_strength**: [`Open`](#open)\<`"strong"` \| `"partial"` \| `"weak"`\>
+
+###### matched\_terms
+
+> **matched\_terms**: `string`[]
+
+###### rn\_end
+
+> **rn\_end**: `number` \| `null`
+
+###### rn\_start
+
+> **rn\_start**: `number` \| `null`
+
+###### section
+
+> **section**: `string` \| `null`
 
 ***
 
@@ -6852,9 +7017,11 @@ Body of `GET /decisions/{id}`.
 
 > **fortgeltung\_note**: `string`
 
-###### full\_text
+###### full\_text?
 
-> **full\_text**: `string`
+> `optional` **full\_text?**: `string`
+
+Decision text. Absent when `passages_for` was requested without a range selector (`section`, `rn_from`, `rn_to`).
 
 ###### fundstelle?
 
@@ -6898,6 +7065,30 @@ Present when the call sent arguments the server does not know.
 
 > **file\_numbers**: `string`[]
 
+###### passages\_for?
+
+> `optional` **passages\_for?**: [`DecisionPassageClaimMatch`](#decisionpassageclaimmatch)[]
+
+Present when `passages_for` was requested: local verbatim passage matches per claim.
+
+###### passages\_for\_note?
+
+> `optional` **passages\_for\_note?**: `string`
+
+Disclosure note accompanying `passages_for`.
+
+###### procedural\_outcome\_note?
+
+> `optional` **procedural\_outcome\_note?**: `string`
+
+Machine-readable caveat accompanying `procedural_outcomes`.
+
+###### procedural\_outcomes?
+
+> `optional` **procedural\_outcomes?**: [`ProceduralOutcome`](#proceduraloutcome)[]
+
+Optional pointer-only procedural outcomes when a later instance-chain decision is known.
+
 ###### returned\_range?
 
 > `optional` **returned\_range?**: `object`
@@ -6932,9 +7123,11 @@ Present when the call asked for a section or a Randnummer window.
 
 > **text\_length**: `number`
 
-###### truncated
+###### truncated?
 
-> **truncated**: `boolean`
+> `optional` **truncated?**: `boolean`
+
+Whether `full_text` was truncated to `max_chars`. Absent when `full_text` is omitted.
 
 ***
 
@@ -6947,6 +7140,12 @@ Filters of `GET /decisions/search`. `query` is the first argument of the method.
 - [`SearchDecisionsInput`](#searchdecisionsinput)
 
 ##### Properties
+
+###### area?
+
+> `optional` **area?**: `string`
+
+Legal subject area filter (Rechtsgebiet), max 120 characters, e.g. `"Mietrecht"` or `"Arbeitsrecht"`.
 
 ###### branch?
 
@@ -7009,6 +7208,18 @@ Default 20, which is also the cap.
 > `optional` **page?**: `number`
 
 1 to 10.
+
+###### sort?
+
+> `optional` **sort?**: `"relevance"` \| `"most_cited"`
+
+Result ordering: `"relevance"` (default) or `"most_cited"`.
+
+###### spruchkoerper?
+
+> `optional` **spruchkoerper?**: `string`
+
+Chamber or senate filter (Spruchkörper), max 120 characters, e.g. `"VIII. Zivilsenat"` or `"2. Senat"`.
 
 ***
 
@@ -7092,6 +7303,12 @@ Present when the call sent arguments the server does not know.
 
 > **results**: [`DecisionSearchResult`](#decisionsearchresult)[]
 
+###### sort?
+
+> `optional` **sort?**: [`Open`](#open)\<`"relevance"` \| `"most_cited"`\>
+
+Present when a non-default sort order (such as `"most_cited"`) was applied.
+
 ###### top\_confidence?
 
 > `optional` **top\_confidence?**: [`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\> \| `null`
@@ -7159,6 +7376,18 @@ One hit of `GET /decisions/search`.
 ###### id
 
 > **id**: `string`
+
+###### procedural\_outcome\_note?
+
+> `optional` **procedural\_outcome\_note?**: `string`
+
+Machine-readable caveat accompanying `procedural_outcomes`.
+
+###### procedural\_outcomes?
+
+> `optional` **procedural\_outcomes?**: [`ProceduralOutcome`](#proceduraloutcome)[]
+
+Optional pointer-only procedural outcomes when a later instance-chain decision is known.
 
 ###### rn\_range
 
@@ -7496,7 +7725,8 @@ Disambiguates an Aktenzeichen. Ignored for a UUID.
 
 > **id**: `string`
 
-A decision UUID, an Aktenzeichen or an ECLI.
+A decision UUID, an Aktenzeichen, an ECLI, or an official reporter citation (`BVerfGE`, and
+corroborated `BGHZ`, `BGHSt`, `BSGE`, `BAGE`, `BFHE`, `BVerwGE`, `BVerfGK`).
 
 ###### max\_chars?
 
@@ -7507,6 +7737,18 @@ Minimum 500. Default 40000.
 ###### Inherited from
 
 [`DecisionGetOptions`](#decisiongetoptions).[`max_chars`](#max_chars-2)
+
+###### passages\_for?
+
+> `optional` **passages\_for?**: readonly `string`[]
+
+Optional 1 to 5 claim strings (5 to 500 characters each). Returns local verbatim passage
+matches with Randnummer and section anchors in `passages_for` and `passages_for_note`. Sent as
+`passages_for[]=...`.
+
+###### Inherited from
+
+[`DecisionGetOptions`](#decisiongetoptions).[`passages_for`](#passages_for)
 
 ###### rn\_from?
 
@@ -7586,7 +7828,7 @@ Optional anchor inside a set the reference names whole, e.g. "R 4.5" or "Abschn.
 
 ###### Inherited from
 
-[`GuidanceGetOptions`](#guidancegetoptions).[`section`](#section-3)
+[`GuidanceGetOptions`](#guidancegetoptions).[`section`](#section-4)
 
 ***
 
@@ -8157,6 +8399,18 @@ The decision a case citation resolved to.
 ###### ecli
 
 > **ecli**: `string` \| `null`
+
+###### procedural\_outcome\_note?
+
+> `optional` **procedural\_outcome\_note?**: `string`
+
+Machine-readable caveat accompanying `procedural_outcomes`.
+
+###### procedural\_outcomes?
+
+> `optional` **procedural\_outcomes?**: [`ProceduralOutcome`](#proceduraloutcome)[]
+
+Optional pointer-only procedural outcomes when a later instance-chain decision is known.
 
 ***
 
@@ -8870,6 +9124,63 @@ Wait from the `Retry-After` header, when the body names none.
 
 ***
 
+#### ProceduralOutcome
+
+A pointer-only procedural outcome for a decision (ADR-038). Reports what a later decision in
+the same proceeding's instance chain ruled in its Tenor; never a treatment label.
+
+##### Properties
+
+###### decided\_by
+
+> **decided\_by**: [`ProceduralOutcomeDecidedBy`](#proceduraloutcomedecidedby)
+
+###### outcome\_evidence
+
+> **outcome\_evidence**: `string` \| `null`
+
+###### outcome\_source
+
+> **outcome\_source**: [`Open`](#open)\<`"tenor_pattern"`\>
+
+###### pointer\_de
+
+> **pointer\_de**: `string`
+
+###### rechtsmittel\_outcome
+
+> **rechtsmittel\_outcome**: [`Open`](#open)\<`"aufgehoben"` \| `"aufgehoben_und_zurueckverwiesen"` \| `"teilweise_aufgehoben"` \| `"abgeaendert"` \| `"zurueckgewiesen"` \| `"verworfen"` \| `"unparsed"`\>
+
+###### state
+
+> **state**: [`Open`](#open)\<`"rechtsmittel_entschieden"`\>
+
+***
+
+#### ProceduralOutcomeDecidedBy
+
+The deciding higher court in a procedural outcome pointer.
+
+##### Properties
+
+###### aktenzeichen
+
+> **aktenzeichen**: `string`
+
+###### artifact\_id
+
+> **artifact\_id**: `string`
+
+###### court
+
+> **court**: `string`
+
+###### date
+
+> **date**: `string` \| `null`
+
+***
+
 #### QueryExpansion
 
 How the server rewrote a lay query into legal terms.
@@ -9086,6 +9397,12 @@ Optional title the user typed for the room.
 > `optional` **order?**: `"court"` \| `"time"` \| `"group"`
 
 How the room orders its sources.
+
+###### project\_id?
+
+> `optional` **project\_id?**: `string`
+
+Optional workspace project UUID to link this room to.
 
 ###### question
 
@@ -9322,6 +9639,16 @@ Input of `decisions.search`: the query and its filters.
 
 ##### Properties
 
+###### area?
+
+> `optional` **area?**: `string`
+
+Legal subject area filter (Rechtsgebiet), max 120 characters, e.g. `"Mietrecht"` or `"Arbeitsrecht"`.
+
+###### Inherited from
+
+[`DecisionSearchFilters`](#decisionsearchfilters).[`area`](#area)
+
 ###### branch?
 
 > `optional` **branch?**: `"ordentlich"` \| `"verwaltung"` \| `"sozial"` \| `"arbeit"` \| `"finanz"` \| `"verfassung"` \| `"patent"` \| `"unbekannt"`
@@ -9431,6 +9758,26 @@ Default 20, which is also the cap.
 ###### query
 
 > **query**: `string`
+
+###### sort?
+
+> `optional` **sort?**: `"relevance"` \| `"most_cited"`
+
+Result ordering: `"relevance"` (default) or `"most_cited"`.
+
+###### Inherited from
+
+[`DecisionSearchFilters`](#decisionsearchfilters).[`sort`](#sort)
+
+###### spruchkoerper?
+
+> `optional` **spruchkoerper?**: `string`
+
+Chamber or senate filter (Spruchkörper), max 120 characters, e.g. `"VIII. Zivilsenat"` or `"2. Senat"`.
+
+###### Inherited from
+
+[`DecisionSearchFilters`](#decisionsearchfilters).[`spruchkoerper`](#spruchkoerper)
 
 ***
 
@@ -9909,6 +10256,63 @@ File name sent in the multipart part, for example `schriftsatz.pdf`.
 
 ***
 
+#### VerificationSeal
+
+Append-only, zero-PII public verification seal issued on `verify.klaracase.de` when
+`issue_seal: true` is passed to `POST /citation-checks`.
+
+##### Properties
+
+###### corpus\_snapshot\_date
+
+> **corpus\_snapshot\_date**: `string` \| `null`
+
+###### document\_sha256
+
+> **document\_sha256**: `string`
+
+###### flagged\_count
+
+> **flagged\_count**: `number`
+
+###### issued\_at
+
+> **issued\_at**: `string`
+
+###### mode
+
+> **mode**: [`Open`](#open)\<`"gegner_check"` \| `"citation_check"` \| `"mcp_corpus_only"`\>
+
+###### mode\_label
+
+> **mode\_label**: `string`
+
+###### not\_found\_count
+
+> **not\_found\_count**: `number`
+
+###### scope\_disclosure
+
+> **scope\_disclosure**: `string`
+
+###### seal\_id
+
+> **seal\_id**: `string`
+
+###### total\_citations
+
+> **total\_citations**: `number`
+
+###### verified\_count
+
+> **verified\_count**: `number`
+
+###### verify\_url
+
+> **verify\_url**: `string`
+
+***
+
 #### WaitUntilReadyOptions
 
 Options of `citationCheckDocuments.waitUntilReady`.
@@ -9953,6 +10357,19 @@ Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under
 Body of `POST /citation-checks`: exactly one of `text` and `document_id`.
 
 ##### Type Declaration
+
+###### issue\_seal?
+
+> `optional` **issue\_seal?**: `boolean`
+
+Set `true` to also issue an append-only, zero-PII `verify.klaracase.de` verification seal at 0
+extra credits. Default `false`.
+
+###### project\_id?
+
+> `optional` **project\_id?**: `string`
+
+Optional workspace project UUID to link this citation check run to.
 
 ###### reference\_date?
 
@@ -10108,7 +10525,7 @@ a later release may add a value. Treat a value you do not know like `api_budget_
 
 #### KlaracaseErrorCode
 
-> **KlaracaseErrorCode** = `"unauthenticated"` \| `"personal_access_token_required"` \| `"token_org_missing"` \| `"token_org_membership_lost"` \| `"pseudonymizer_token_refused"` \| `"two_factor_required"` \| `"token_ability_missing"` \| `"validation_failed"` \| `"rate_limited"` \| `"volume_cap"` \| `"statute_cap"` \| `"insufficient_credits"` \| `"token_limit_reached"` \| `"backend_unavailable"` \| `"service_unavailable"` \| `"internal_error"` \| `"bad_request"` \| `"forbidden"` \| `"not_found"` \| `"not_found_under_filter"` \| `"method_not_allowed"` \| `"conflict"` \| `"payload_too_large"` \| `"unsupported_media_type"` \| `"client_error"` \| `"statute_superseded"` \| `"section_not_in_current_text"` \| `"document_unavailable"` \| `"search_timeout"` \| `"index_unavailable"` \| `"norm_family_unavailable"` \| `"ambiguous_aktenzeichen"` \| `"ids_unresolved"` \| `"sources_unresolved"` \| `"curate_auto_unavailable"` \| `"room_limit"` \| `"page_undefined_at_this_depth"` \| `"text_too_long"` \| `"not_german_legal_text"` \| `"unrecognisable_norm_token"` \| `"invalid_reference"` \| `"range_not_supported"` \| `"historical_version_unavailable"` \| `"edition_not_in_force"` \| `"ambiguous"` \| `"sections_unavailable"` \| `"section_not_found"` \| `"rn_range_not_found"` \| `"official_headnote_not_located"` \| `"document_leitsatz_not_located"` \| `"client_validation"` \| `"wait_timeout"` \| `"citation_check_incomplete"` \| `"unknown"`
+> **KlaracaseErrorCode** = `"unauthenticated"` \| `"personal_access_token_required"` \| `"token_org_missing"` \| `"token_org_membership_lost"` \| `"pseudonymizer_token_refused"` \| `"two_factor_required"` \| `"token_ability_missing"` \| `"feature_disabled_by_organization"` \| `"plan_required"` \| `"reseller_tenant_forbidden"` \| `"validation_failed"` \| `"rate_limited"` \| `"volume_cap"` \| `"statute_cap"` \| `"insufficient_credits"` \| `"token_limit_reached"` \| `"backend_unavailable"` \| `"service_unavailable"` \| `"internal_error"` \| `"bad_request"` \| `"forbidden"` \| `"not_found"` \| `"not_found_under_filter"` \| `"method_not_allowed"` \| `"conflict"` \| `"payload_too_large"` \| `"unsupported_media_type"` \| `"client_error"` \| `"statute_superseded"` \| `"section_not_in_current_text"` \| `"document_unavailable"` \| `"search_timeout"` \| `"index_unavailable"` \| `"norm_family_unavailable"` \| `"ambiguous_aktenzeichen"` \| `"ids_unresolved"` \| `"sources_unresolved"` \| `"curate_auto_unavailable"` \| `"room_limit"` \| `"page_undefined_at_this_depth"` \| `"text_too_long"` \| `"not_german_legal_text"` \| `"unrecognisable_norm_token"` \| `"invalid_reference"` \| `"range_not_supported"` \| `"historical_version_unavailable"` \| `"edition_not_in_force"` \| `"ambiguous"` \| `"sections_unavailable"` \| `"section_not_found"` \| `"rn_range_not_found"` \| `"official_headnote_not_located"` \| `"document_leitsatz_not_located"` \| `"client_validation"` \| `"wait_timeout"` \| `"citation_check_incomplete"` \| `"unknown"`
 
 Error codes the API and the SDK use. Unknown codes are possible, so the type stays open.
 
@@ -10167,6 +10584,14 @@ A string union that still accepts values the API may add later.
 > **SearchMode** = *typeof* [`SEARCH_MODES`](#search_modes)\[`number`\]
 
 Retrieval mode of a search.
+
+***
+
+#### SearchSort
+
+> **SearchSort** = *typeof* [`SEARCH_SORTS`](#search_sorts)\[`number`\]
+
+Result ordering of a decision search.
 
 ***
 
@@ -10305,6 +10730,14 @@ The last page the search endpoint serves.
 > `const` **SEARCH\_MODES**: readonly \[`"keyword"`, `"semantic"`, `"hybrid"`\]
 
 Retrieval modes of a search.
+
+***
+
+#### SEARCH\_SORTS
+
+> `const` **SEARCH\_SORTS**: readonly \[`"relevance"`, `"most_cited"`\]
+
+Result orderings of `GET /decisions/search`.
 
 ***
 
@@ -10529,15 +10962,15 @@ Court jurisdiction (Gerichtsbarkeit), not the legal subject area.
 
 #### checkCitationsInputSchema
 
-> `const` **checkCitationsInputSchema**: `ZodMiniObject`\<\{ `reference_date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `text`: `ZodMiniString`\<`string`\>; \}, `$loose`\>
+> `const` **checkCitationsInputSchema**: `ZodMiniObject`\<\{ `issue_seal`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `project_id`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `reference_date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `text`: `ZodMiniString`\<`string`\>; \}, `$loose`\>
 
-Input of the citation check tool: a text and, optionally, the document date.
+Input of the citation check tool: a text and optional date, seal and project options.
 
 ***
 
 #### citationCheckCreateParamsSchema
 
-> `const` **citationCheckCreateParamsSchema**: `ZodMiniUnion`\<readonly \[`ZodMiniObject`\<\{ `document_id`: `ZodMiniOptional`\<`ZodMiniNever`\>; `reference_date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `text`: `ZodMiniString`\<`string`\>; \}, `$loose`\>, `ZodMiniObject`\<\{ `document_id`: `ZodMiniString`\<`string`\>; `reference_date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `text`: `ZodMiniOptional`\<`ZodMiniNever`\>; \}, `$loose`\>\]\>
+> `const` **citationCheckCreateParamsSchema**: `ZodMiniUnion`\<readonly \[`ZodMiniObject`\<\{ `document_id`: `ZodMiniOptional`\<`ZodMiniNever`\>; `issue_seal`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `project_id`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `reference_date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `text`: `ZodMiniString`\<`string`\>; \}, `$loose`\>, `ZodMiniObject`\<\{ `document_id`: `ZodMiniString`\<`string`\>; `issue_seal`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `project_id`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `reference_date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `text`: `ZodMiniOptional`\<`ZodMiniNever`\>; \}, `$loose`\>\]\>
 
 Body of `POST /citation-checks`: exactly one of `text` and `document_id`.
 
@@ -10545,7 +10978,7 @@ Body of `POST /citation-checks`: exactly one of `text` and `document_id`.
 
 #### citationCheckRunSchema
 
-> `const` **citationCheckRunSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `completed_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `created_at`: `ZodMiniString`\<`string`\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `extraction`: `ZodMiniObject`\<\{ `detected`: `ZodMiniNumber`\<`number`\>; `dropped`: `ZodMiniNumber`\<`number`\>; `dropped_by_token`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `dropped_refused_collision`: `ZodMiniNumber`\<`number`\>; `dropped_stacked_subdivision`: `ZodMiniNumber`\<`number`\>; `dropped_trailing_noun`: `ZodMiniNumber`\<`number`\>; `dropped_truncation`: `ZodMiniNumber`\<`number`\>; `dropped_unreadable`: `ZodMiniNumber`\<`number`\>; `dropped_unreadable_texts`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `not_verifiable`: `ZodMiniNumber`\<`number`\>; `not_verifiable_by_type`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `possible_citations_unparsed`: `ZodMiniNumber`\<`number`\>; `possible_citations_unparsed_texts`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `refused_contract_collision`: `ZodMiniArray`\<`ZodMiniUnknown`\>; \}, `$loose`\>; `findings`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `ambiguity_advisory`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `canonical`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `check_scope`: `ZodMiniObject`\<\{ `article_text_available`: `ZodMiniNullable`\<`ZodMiniBoolean`\<`boolean`\>\>; `article_text_read`: `ZodMiniBoolean`\<`boolean`\>; `court`: `ZodMiniCustom`\<[`Open`](#open)\<`"checked"`\>, [`Open`](#open)\<`"checked"`\>\>; `subdivision`: `ZodMiniCustom`\<[`Open`](#open)\<`"not_applicable"`\>, [`Open`](#open)\<`"not_applicable"`\>\>; \}, `$loose`\>; `confidence`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `coverage`: `ZodMiniNullable`\<`ZodMiniRecord`\<`ZodMiniString`\<`string`\>, `ZodMiniUnknown`\>\>; `coverage_advisory`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `coverage_boundary`: `ZodMiniNullable`\<`ZodMiniRecord`\<`ZodMiniString`\<`string`\>, `ZodMiniUnknown`\>\>; `disputed_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `end_offset`: `ZodMiniNumber`\<`number`\>; `evidence`: `ZodMiniObject`\<\{ `match_strength`: `ZodMiniCustom`\<[`Open`](#open)\<`"exact"`\>, [`Open`](#open)\<`"exact"`\>\>; `reason`: `ZodMiniCustom`\<[`Open`](#open)\<`"exact_match"`\>, [`Open`](#open)\<`"exact_match"`\>\>; \}, `$loose`\>; `external_status`: `ZodMiniCustom`\<[`Open`](#open)\<`"skipped"`\>, [`Open`](#open)\<`"skipped"`\>\>; `id`: `ZodMiniString`\<`string`\>; `matched_decision`: `ZodMiniNullable`\<`ZodMiniObject`\<\{ `artifact_id`: `ZodMiniString`\<`string`\>; `court`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `ecli`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>\>; `occurrence_index`: `ZodMiniNumber`\<`number`\>; `raw_text`: `ZodMiniString`\<`string`\>; `role`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `start_offset`: `ZodMiniNumber`\<`number`\>; `subdivision_advisory`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `subdivision_check`: `ZodMiniCustom`\<[`Open`](#open)\<`"not_checked"`\>, [`Open`](#open)\<`"not_checked"`\>\>; `type`: `ZodMiniCustom`\<[`Open`](#open)\<`"case"` \| `"statute"`\>, [`Open`](#open)\<`"case"` \| `"statute"`\>\>; `verdict`: `ZodMiniCustom`\<[`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>, [`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>\>; \}, `$loose`\>\>; `findings_purged_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `findings_unavailable_reason`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `id`: `ZodMiniString`\<`string`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `notes`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `partial`: `ZodMiniBoolean`\<`boolean`\>; `payload_truncated`: `ZodMiniBoolean`\<`boolean`\>; `progress`: `ZodMiniObject`\<\{ `citations_checked`: `ZodMiniNumber`\<`number`\>; `citations_total`: `ZodMiniNumber`\<`number`\>; `unique_citations_total`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>; `reason_counts`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `category`: `ZodMiniCustom`\<[`Open`](#open)\<`"statute_unknown"`\>, [`Open`](#open)\<`"statute_unknown"`\>\>; `count`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `source`: `ZodMiniCustom`\<[`Open`](#open)\<`"api_v1"`\>, [`Open`](#open)\<`"api_v1"`\>\>; `status`: `ZodMiniCustom`\<[`Open`](#open)\<`"pending"` \| `"gating"` \| `"extracting"` \| `"resolving"` \| `"checking_external"` \| `"complete"` \| `"rejected"` \| `"failed"`\>, [`Open`](#open)\<`"pending"` \| `"gating"` \| `"extracting"` \| `"resolving"` \| `"checking_external"` \| `"complete"` \| `"rejected"` \| `"failed"`\>\>; `submitted_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `unique_citations`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `canonical`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `key_basis`: `ZodMiniCustom`\<[`Open`](#open)\<`"matched_decision"` \| `"canonical"`\>, [`Open`](#open)\<`"matched_decision"` \| `"canonical"`\>\>; `occurrences`: `ZodMiniNumber`\<`number`\>; `reference_type`: `ZodMiniCustom`\<[`Open`](#open)\<`"case"` \| `"statute"`\>, [`Open`](#open)\<`"case"` \| `"statute"`\>\>; `spellings`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `target_artifact_id`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `verdict`: `ZodMiniCustom`\<[`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>, [`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>\>; \}, `$loose`\>\>; `unverified_count`: `ZodMiniNumber`\<`number`\>; `verdict_counts`: `ZodMiniRecord`\<`ZodMiniString`\<`string`\>, `ZodMiniNumber`\<`number`\>\>; \}, `$loose`\>
+> `const` **citationCheckRunSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `completed_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `created_at`: `ZodMiniString`\<`string`\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `extraction`: `ZodMiniObject`\<\{ `detected`: `ZodMiniNumber`\<`number`\>; `dropped`: `ZodMiniNumber`\<`number`\>; `dropped_by_token`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `dropped_refused_collision`: `ZodMiniNumber`\<`number`\>; `dropped_stacked_subdivision`: `ZodMiniNumber`\<`number`\>; `dropped_trailing_noun`: `ZodMiniNumber`\<`number`\>; `dropped_truncation`: `ZodMiniNumber`\<`number`\>; `dropped_unreadable`: `ZodMiniNumber`\<`number`\>; `dropped_unreadable_texts`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `not_verifiable`: `ZodMiniNumber`\<`number`\>; `not_verifiable_by_type`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `possible_citations_unparsed`: `ZodMiniNumber`\<`number`\>; `possible_citations_unparsed_texts`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `refused_contract_collision`: `ZodMiniArray`\<`ZodMiniUnknown`\>; \}, `$loose`\>; `findings`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `ambiguity_advisory`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `canonical`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `check_scope`: `ZodMiniObject`\<\{ `article_text_available`: `ZodMiniNullable`\<`ZodMiniBoolean`\<`boolean`\>\>; `article_text_read`: `ZodMiniBoolean`\<`boolean`\>; `court`: `ZodMiniCustom`\<[`Open`](#open)\<`"checked"`\>, [`Open`](#open)\<`"checked"`\>\>; `subdivision`: `ZodMiniCustom`\<[`Open`](#open)\<`"not_applicable"`\>, [`Open`](#open)\<`"not_applicable"`\>\>; \}, `$loose`\>; `confidence`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `coverage`: `ZodMiniNullable`\<`ZodMiniRecord`\<`ZodMiniString`\<`string`\>, `ZodMiniUnknown`\>\>; `coverage_advisory`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `coverage_boundary`: `ZodMiniNullable`\<`ZodMiniRecord`\<`ZodMiniString`\<`string`\>, `ZodMiniUnknown`\>\>; `disputed_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `end_offset`: `ZodMiniNumber`\<`number`\>; `evidence`: `ZodMiniObject`\<\{ `match_strength`: `ZodMiniCustom`\<[`Open`](#open)\<`"exact"`\>, [`Open`](#open)\<`"exact"`\>\>; `reason`: `ZodMiniCustom`\<[`Open`](#open)\<`"exact_match"`\>, [`Open`](#open)\<`"exact_match"`\>\>; \}, `$loose`\>; `external_status`: `ZodMiniCustom`\<[`Open`](#open)\<`"skipped"`\>, [`Open`](#open)\<`"skipped"`\>\>; `id`: `ZodMiniString`\<`string`\>; `matched_decision`: `ZodMiniNullable`\<`ZodMiniObject`\<\{ `artifact_id`: `ZodMiniString`\<`string`\>; `court`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `ecli`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `procedural_outcome_note`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `procedural_outcomes`: `ZodMiniOptional`\<`ZodMiniArray`\<`ZodMiniObject`\<..., ...\>\>\>; \}, `$loose`\>\>; `occurrence_index`: `ZodMiniNumber`\<`number`\>; `raw_text`: `ZodMiniString`\<`string`\>; `role`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `start_offset`: `ZodMiniNumber`\<`number`\>; `subdivision_advisory`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `subdivision_check`: `ZodMiniCustom`\<[`Open`](#open)\<`"not_checked"`\>, [`Open`](#open)\<`"not_checked"`\>\>; `type`: `ZodMiniCustom`\<[`Open`](#open)\<`"case"` \| `"statute"`\>, [`Open`](#open)\<`"case"` \| `"statute"`\>\>; `verdict`: `ZodMiniCustom`\<[`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>, [`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>\>; \}, `$loose`\>\>; `findings_purged_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `findings_unavailable_reason`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `id`: `ZodMiniString`\<`string`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `notes`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `partial`: `ZodMiniBoolean`\<`boolean`\>; `payload_truncated`: `ZodMiniBoolean`\<`boolean`\>; `progress`: `ZodMiniObject`\<\{ `citations_checked`: `ZodMiniNumber`\<`number`\>; `citations_total`: `ZodMiniNumber`\<`number`\>; `unique_citations_total`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>; `reason_counts`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `category`: `ZodMiniCustom`\<[`Open`](#open)\<`"statute_unknown"`\>, [`Open`](#open)\<`"statute_unknown"`\>\>; `count`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `source`: `ZodMiniCustom`\<[`Open`](#open)\<`"api_v1"`\>, [`Open`](#open)\<`"api_v1"`\>\>; `status`: `ZodMiniCustom`\<[`Open`](#open)\<`"pending"` \| `"gating"` \| `"extracting"` \| `"resolving"` \| `"checking_external"` \| `"complete"` \| `"rejected"` \| `"failed"`\>, [`Open`](#open)\<`"pending"` \| `"gating"` \| `"extracting"` \| `"resolving"` \| `"checking_external"` \| `"complete"` \| `"rejected"` \| `"failed"`\>\>; `submitted_at`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `unique_citations`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `canonical`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `key_basis`: `ZodMiniCustom`\<[`Open`](#open)\<`"matched_decision"` \| `"canonical"`\>, [`Open`](#open)\<`"matched_decision"` \| `"canonical"`\>\>; `occurrences`: `ZodMiniNumber`\<`number`\>; `reference_type`: `ZodMiniCustom`\<[`Open`](#open)\<`"case"` \| `"statute"`\>, [`Open`](#open)\<`"case"` \| `"statute"`\>\>; `spellings`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `target_artifact_id`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `verdict`: `ZodMiniCustom`\<[`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>, [`Open`](#open)\<`"verified_corpus"` \| `"verified_external"` \| `"not_found"` \| `"out_of_coverage"` \| `"ambiguous"` \| `"unverifiable"` \| `"discrepancy"`\>\>; \}, `$loose`\>\>; `unverified_count`: `ZodMiniNumber`\<`number`\>; `verdict_counts`: `ZodMiniRecord`\<`ZodMiniString`\<`string`\>, `ZodMiniNumber`\<`number`\>\>; `verification_seal`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `corpus_snapshot_date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `document_sha256`: `ZodMiniString`\<`string`\>; `flagged_count`: `ZodMiniNumber`\<`number`\>; `issued_at`: `ZodMiniString`\<`string`\>; `mode`: `ZodMiniCustom`\<[`Open`](#open)\<`"gegner_check"` \| `"citation_check"` \| `"mcp_corpus_only"`\>, [`Open`](#open)\<`"gegner_check"` \| `"citation_check"` \| `"mcp_corpus_only"`\>\>; `mode_label`: `ZodMiniString`\<`string`\>; `not_found_count`: `ZodMiniNumber`\<`number`\>; `scope_disclosure`: `ZodMiniString`\<`string`\>; `seal_id`: `ZodMiniString`\<`string`\>; `total_citations`: `ZodMiniNumber`\<`number`\>; `verified_count`: `ZodMiniNumber`\<`number`\>; `verify_url`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>; \}, `$loose`\>
 
 Body of `POST /citation-checks` and `GET /citation-checks/{run}`.
 
@@ -10575,9 +11008,17 @@ A statute the `cited_statutes` filter accepts.
 
 ***
 
+#### corpusCoverageInputSchema
+
+> `const` **corpusCoverageInputSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `facet_field`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"court_name"` \| `"court_branch"` \| `"document_type"` \| `"jurisdiction"` \| `"law_type"` \| `"cited_norms"` \| `"issuer"` \| `"guidance_kind"` \| `"subject_area"`\>, [`Open`](#open)\<`"court_name"` \| `"court_branch"` \| `"document_type"` \| `"jurisdiction"` \| `"law_type"` \| `"cited_norms"` \| `"issuer"` \| `"guidance_kind"` \| `"subject_area"`\>\>\>; `facet_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `facet_prefix`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `facet_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `decision`: `"decision"`; `law`: `"law"`; \}\>\>; `top`: `ZodMiniOptional`\<`ZodMiniInt`\>; \}, `$loose`\>
+
+Input of `corpus.coverage` and the `corpusCoverage` tool.
+
+***
+
 #### corpusCoverageOptionsSchema
 
-> `const` **corpusCoverageOptionsSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `top`: `ZodMiniOptional`\<`ZodMiniInt`\>; \}, `$loose`\>
+> `const` **corpusCoverageOptionsSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `facet_field`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"court_name"` \| `"court_branch"` \| `"document_type"` \| `"jurisdiction"` \| `"law_type"` \| `"cited_norms"` \| `"issuer"` \| `"guidance_kind"` \| `"subject_area"`\>, [`Open`](#open)\<`"court_name"` \| `"court_branch"` \| `"document_type"` \| `"jurisdiction"` \| `"law_type"` \| `"cited_norms"` \| `"issuer"` \| `"guidance_kind"` \| `"subject_area"`\>\>\>; `facet_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `facet_prefix`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `facet_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `decision`: `"decision"`; `law`: `"law"`; \}\>\>; `top`: `ZodMiniOptional`\<`ZodMiniInt`\>; \}, `$loose`\>
 
 Options of `GET /corpus/coverage`.
 
@@ -10617,7 +11058,7 @@ A count that may be a lower bound.
 
 #### createResearchRoomInputSchema
 
-> `const` **createResearchRoomInputSchema**: `ZodMiniObject`\<\{ `confirmed`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `connections`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `from`: `ZodMiniString`\<`string`\>; `kind`: `ZodMiniCustom`\<[`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>, [`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>\>; `reason_code`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>, [`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>\>\>; `to`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>\>\>; `curate`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `auto`: `"auto"`; `passed`: `"passed"`; \}\>\>; `groups`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `id`: `ZodMiniString`\<`string`\>; `lead`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `members`: `ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>\>\>\>; `name`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `order`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `court`: `"court"`; `group`: `"group"`; `time`: `"time"`; \}\>\>; `question`: `ZodMiniString`\<`string`\>; `sources`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>\>; \}, `$loose`\>
+> `const` **createResearchRoomInputSchema**: `ZodMiniObject`\<\{ `confirmed`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `connections`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `from`: `ZodMiniString`\<`string`\>; `kind`: `ZodMiniCustom`\<[`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>, [`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>\>; `reason_code`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>, [`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>\>\>; `to`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>\>\>; `curate`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `auto`: `"auto"`; `passed`: `"passed"`; \}\>\>; `groups`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `id`: `ZodMiniString`\<`string`\>; `lead`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `members`: `ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>\>\>\>; `name`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `order`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `court`: `"court"`; `group`: `"group"`; `time`: `"time"`; \}\>\>; `project_id`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `question`: `ZodMiniString`\<`string`\>; `sources`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>\>; \}, `$loose`\>
 
 Input of `researchRooms.create`.
 
@@ -10689,7 +11130,7 @@ Body of `GET /decisions/{id}/citations`.
 
 #### decisionGetOptionsSchema
 
-> `const` **decisionGetOptionsSchema**: `ZodMiniObject`\<\{ `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `max_chars`: `ZodMiniOptional`\<`ZodMiniInt`\>; `rn_from`: `ZodMiniOptional`\<`ZodMiniInt`\>; `rn_to`: `ZodMiniOptional`\<`ZodMiniInt`\>; `section`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>, [`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>\>\>; \}, `$loose`\>
+> `const` **decisionGetOptionsSchema**: `ZodMiniObject`\<\{ `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `max_chars`: `ZodMiniOptional`\<`ZodMiniInt`\>; `passages_for`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>\>; `rn_from`: `ZodMiniOptional`\<`ZodMiniInt`\>; `rn_to`: `ZodMiniOptional`\<`ZodMiniInt`\>; `section`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>, [`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>\>\>; \}, `$loose`\>
 
 Options of `GET /decisions/{id}`.
 
@@ -10697,7 +11138,7 @@ Options of `GET /decisions/{id}`.
 
 #### decisionResponseSchema
 
-> `const` **decisionResponseSchema**: `ZodMiniObject`\<\{ `aktenzeichen`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `api_version`: `ZodMiniString`\<`string`\>; `available_range`: `ZodMiniNullable`\<`ZodMiniObject`\<\{ `rn_from`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `rn_source`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"printed"`\>, [`Open`](#open)\<`"printed"`\>\>\>; `rn_to`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; \}, `$loose`\>\>; `available_range_scope`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"decision"`\>, [`Open`](#open)\<`"decision"`\>\>\>; `available_sections`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `changelog_url`: `ZodMiniString`\<`string`\>; `corpus_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `court`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `fortgeltung_checked`: `ZodMiniBoolean`\<`boolean`\>; `fortgeltung_note`: `ZodMiniString`\<`string`\>; `full_text`: `ZodMiniString`\<`string`\>; `fundstelle`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `has_rn_anchors`: `ZodMiniBoolean`\<`boolean`\>; `id`: `ZodMiniString`\<`string`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `jurisdiction`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `metadata`: `ZodMiniObject`\<\{ `document_type`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>, [`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>\>\>; `ecli`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `file_numbers`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `returned_range`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `rn_from`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; `rn_to`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; `section_heading`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>\>; `rn_source`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"printed"`\>, [`Open`](#open)\<`"printed"`\>\>\>; `rn_source_note`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `text_length`: `ZodMiniNumber`\<`number`\>; `truncated`: `ZodMiniBoolean`\<`boolean`\>; \}, `$loose`\>
+> `const` **decisionResponseSchema**: `ZodMiniObject`\<\{ `aktenzeichen`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `api_version`: `ZodMiniString`\<`string`\>; `available_range`: `ZodMiniNullable`\<`ZodMiniObject`\<\{ `rn_from`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `rn_source`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"printed"`\>, [`Open`](#open)\<`"printed"`\>\>\>; `rn_to`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; \}, `$loose`\>\>; `available_range_scope`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"decision"`\>, [`Open`](#open)\<`"decision"`\>\>\>; `available_sections`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; `changelog_url`: `ZodMiniString`\<`string`\>; `corpus_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `court`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `fortgeltung_checked`: `ZodMiniBoolean`\<`boolean`\>; `fortgeltung_note`: `ZodMiniString`\<`string`\>; `full_text`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `fundstelle`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `has_rn_anchors`: `ZodMiniBoolean`\<`boolean`\>; `id`: `ZodMiniString`\<`string`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `jurisdiction`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `metadata`: `ZodMiniObject`\<\{ `document_type`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>, [`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>\>\>; `ecli`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `file_numbers`: `ZodMiniArray`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `passages_for`: `ZodMiniOptional`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `claim`: `ZodMiniString`\<`string`\>; `matches`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `excerpt`: `ZodMiniString`\<`string`\>; `match_strength`: `ZodMiniCustom`\<[`Open`](#open)\<...\>, [`Open`](#open)\<...\>\>; `matched_terms`: `ZodMiniArray`\<`ZodMiniString`\<...\>\>; `rn_end`: `ZodMiniNullable`\<`ZodMiniNumber`\<...\>\>; `rn_start`: `ZodMiniNullable`\<`ZodMiniNumber`\<...\>\>; `section`: `ZodMiniNullable`\<`ZodMiniString`\<...\>\>; \}, `$loose`\>\>; \}, `$loose`\>\>\>; `passages_for_note`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `procedural_outcome_note`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `procedural_outcomes`: `ZodMiniOptional`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `decided_by`: `ZodMiniObject`\<\{ `aktenzeichen`: `ZodMiniString`\<`string`\>; `artifact_id`: `ZodMiniString`\<`string`\>; `court`: `ZodMiniString`\<`string`\>; `date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>; `outcome_evidence`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `outcome_source`: `ZodMiniCustom`\<[`Open`](#open)\<`"tenor_pattern"`\>, [`Open`](#open)\<`"tenor_pattern"`\>\>; `pointer_de`: `ZodMiniString`\<`string`\>; `rechtsmittel_outcome`: `ZodMiniCustom`\<[`Open`](#open)\<`"aufgehoben"` \| `"aufgehoben_und_zurueckverwiesen"` \| `"teilweise_aufgehoben"` \| `"abgeaendert"` \| `"zurueckgewiesen"` \| `"verworfen"` \| `"unparsed"`\>, [`Open`](#open)\<`"aufgehoben"` \| `"aufgehoben_und_zurueckverwiesen"` \| `"teilweise_aufgehoben"` \| `"abgeaendert"` \| `"zurueckgewiesen"` \| `"verworfen"` \| `"unparsed"`\>\>; `state`: `ZodMiniCustom`\<[`Open`](#open)\<`"rechtsmittel_entschieden"`\>, [`Open`](#open)\<`"rechtsmittel_entschieden"`\>\>; \}, `$loose`\>\>\>; `returned_range`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `rn_from`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; `rn_to`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; `section_heading`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>\>; `rn_source`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"printed"`\>, [`Open`](#open)\<`"printed"`\>\>\>; `rn_source_note`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `source_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `text_length`: `ZodMiniNumber`\<`number`\>; `truncated`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; \}, `$loose`\>
 
 Body of `GET /decisions/{id}`.
 
@@ -10705,7 +11146,7 @@ Body of `GET /decisions/{id}`.
 
 #### decisionSearchFiltersSchema
 
-> `const` **decisionSearchFiltersSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; \}, `$loose`\>
+> `const` **decisionSearchFiltersSchema**: `ZodMiniObject`\<\{ `area`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; `sort`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `most_cited`: `"most_cited"`; `relevance`: `"relevance"`; \}\>\>; `spruchkoerper`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>
 
 Filters of `GET /decisions/search`.
 
@@ -10713,7 +11154,7 @@ Filters of `GET /decisions/search`.
 
 #### decisionSearchResponseSchema
 
-> `const` **decisionSearchResponseSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `candidate_pool`: `ZodMiniNumber`\<`number`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `frequently_cited_by_results`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `limit`: `ZodMiniNumber`\<`number`\>; `mode`: `ZodMiniCustom`\<[`Open`](#open)\<`"keyword"` \| `"semantic"` \| `"hybrid"`\>, [`Open`](#open)\<`"keyword"` \| `"semantic"` \| `"hybrid"`\>\>; `page`: `ZodMiniNumber`\<`number`\>; `payload_truncated`: `ZodMiniBoolean`\<`boolean`\>; `pool_exhaustive`: `ZodMiniBoolean`\<`boolean`\>; `query_expansion`: `ZodMiniObject`\<\{ `applied`: `ZodMiniBoolean`\<`boolean`\>; `note`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `reason`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"no_lay_term"`\>, [`Open`](#open)\<`"no_lay_term"`\>\>\>; `status`: `ZodMiniCustom`\<[`Open`](#open)\<`"abstained"` \| `"applied"`\>, [`Open`](#open)\<`"abstained"` \| `"applied"`\>\>; \}, `$loose`\>; `results`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `aktenzeichen`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `chunk_title`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `confidence`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>, [`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>\>\>; `corpus_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `court`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>, [`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>\>\>; `fortgeltung_checked`: `ZodMiniBoolean`\<`boolean`\>; `fortgeltung_note`: `ZodMiniString`\<`string`\>; `fundstelle`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `id`: `ZodMiniString`\<`string`\>; `rn_range`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `snippet`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `snippets`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `rn`: `ZodMiniOptional`\<`ZodMiniNumber`\<`number`\>\>; `text`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>; `source_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `title`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>\>; `top_confidence`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>, [`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>\>\>\>; `total_available`: `ZodMiniObject`\<\{ `is_floor`: `ZodMiniBoolean`\<`boolean`\>; `value`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>; `total_available_basis`: `ZodMiniCustom`\<[`Open`](#open)\<`"matching_indexed_passages_lexical_arm"`\>, [`Open`](#open)\<`"matching_indexed_passages_lexical_arm"`\>\>; `truncated`: `ZodMiniBoolean`\<`boolean`\>; \}, `$loose`\>
+> `const` **decisionSearchResponseSchema**: `ZodMiniObject`\<\{ `api_version`: `ZodMiniString`\<`string`\>; `candidate_pool`: `ZodMiniNumber`\<`number`\>; `changelog_url`: `ZodMiniString`\<`string`\>; `credits`: `ZodMiniObject`\<\{ `api_budget`: `ZodMiniOptional`\<`ZodMiniObject`\<\{ `cents`: `ZodMiniNumber`\<`number`\>; `credits_at_rate`: `ZodMiniNumber`\<`number`\>; `rate_cents_per_credit`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>\>; `cost`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `covered_by`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `credits_remaining`: `ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>; `included`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `metered`: `ZodMiniBoolean`\<`boolean`\>; `refinements_left`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniNumber`\<`number`\>\>\>; \}, `$loose`\>; `frequently_cited_by_results`: `ZodMiniArray`\<`ZodMiniUnknown`\>; `ignored_parameters`: `ZodMiniOptional`\<`ZodMiniUnknown`\>; `limit`: `ZodMiniNumber`\<`number`\>; `mode`: `ZodMiniCustom`\<[`Open`](#open)\<`"keyword"` \| `"semantic"` \| `"hybrid"`\>, [`Open`](#open)\<`"keyword"` \| `"semantic"` \| `"hybrid"`\>\>; `page`: `ZodMiniNumber`\<`number`\>; `payload_truncated`: `ZodMiniBoolean`\<`boolean`\>; `pool_exhaustive`: `ZodMiniBoolean`\<`boolean`\>; `query_expansion`: `ZodMiniObject`\<\{ `applied`: `ZodMiniBoolean`\<`boolean`\>; `note`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `reason`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"no_lay_term"`\>, [`Open`](#open)\<`"no_lay_term"`\>\>\>; `status`: `ZodMiniCustom`\<[`Open`](#open)\<`"abstained"` \| `"applied"`\>, [`Open`](#open)\<`"abstained"` \| `"applied"`\>\>; \}, `$loose`\>; `results`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `aktenzeichen`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `chunk_title`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `confidence`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>, [`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>\>\>; `corpus_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `court`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>, [`Open`](#open)\<`"Urteil"` \| `"Beschluss"` \| `"Verfügung"` \| `"Sonstige"` \| `"Gerichtsbescheid"` \| `"Schlussanträge"`\>\>\>; `fortgeltung_checked`: `ZodMiniBoolean`\<`boolean`\>; `fortgeltung_note`: `ZodMiniString`\<`string`\>; `fundstelle`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `id`: `ZodMiniString`\<`string`\>; `procedural_outcome_note`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `procedural_outcomes`: `ZodMiniOptional`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `decided_by`: `ZodMiniObject`\<\{ `aktenzeichen`: ...; `artifact_id`: ...; `court`: ...; `date`: ...; \}, `$loose`\>; `outcome_evidence`: `ZodMiniNullable`\<`ZodMiniString`\<...\>\>; `outcome_source`: `ZodMiniCustom`\<[`Open`](#open)\<...\>, [`Open`](#open)\<...\>\>; `pointer_de`: `ZodMiniString`\<`string`\>; `rechtsmittel_outcome`: `ZodMiniCustom`\<[`Open`](#open)\<...\>, [`Open`](#open)\<...\>\>; `state`: `ZodMiniCustom`\<[`Open`](#open)\<...\>, [`Open`](#open)\<...\>\>; \}, `$loose`\>\>\>; `rn_range`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `snippet`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; `snippets`: `ZodMiniArray`\<`ZodMiniObject`\<\{ `rn`: `ZodMiniOptional`\<`ZodMiniNumber`\<`number`\>\>; `text`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>; `source_url`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `title`: `ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>\>; `sort`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"relevance"` \| `"most_cited"`\>, [`Open`](#open)\<`"relevance"` \| `"most_cited"`\>\>\>; `top_confidence`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniCustom`\<[`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>, [`Open`](#open)\<`"high"` \| `"medium"` \| `"low"`\>\>\>\>; `total_available`: `ZodMiniObject`\<\{ `is_floor`: `ZodMiniBoolean`\<`boolean`\>; `value`: `ZodMiniNumber`\<`number`\>; \}, `$loose`\>; `total_available_basis`: `ZodMiniCustom`\<[`Open`](#open)\<`"matching_indexed_passages_lexical_arm"`\>, [`Open`](#open)\<`"matching_indexed_passages_lexical_arm"`\>\>; `truncated`: `ZodMiniBoolean`\<`boolean`\>; \}, `$loose`\>
 
 Body of `GET /decisions/search`.
 
@@ -10769,7 +11210,7 @@ Input of `decisions.citations`.
 
 #### getDecisionInputSchema
 
-> `const` **getDecisionInputSchema**: `ZodMiniObject`\<\{ `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `id`: `ZodMiniString`\<`string`\>; `max_chars`: `ZodMiniOptional`\<`ZodMiniInt`\>; `rn_from`: `ZodMiniOptional`\<`ZodMiniInt`\>; `rn_to`: `ZodMiniOptional`\<`ZodMiniInt`\>; `section`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>, [`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>\>\>; \}, `$loose`\>
+> `const` **getDecisionInputSchema**: `ZodMiniObject`\<\{ `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `id`: `ZodMiniString`\<`string`\>; `max_chars`: `ZodMiniOptional`\<`ZodMiniInt`\>; `passages_for`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>\>; `rn_from`: `ZodMiniOptional`\<`ZodMiniInt`\>; `rn_to`: `ZodMiniOptional`\<`ZodMiniInt`\>; `section`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>, [`Open`](#open)\<`"Tenor"` \| `"Leitsatz"` \| `"Tatbestand"` \| `"Gründe"`\>\>\>; \}, `$loose`\>
 
 Input of `decisions.get`.
 
@@ -10857,7 +11298,7 @@ Body of `GET /norms/{reference}`.
 
 #### researchRoomCreateParamsSchema
 
-> `const` **researchRoomCreateParamsSchema**: `ZodMiniObject`\<\{ `confirmed`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `connections`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `from`: `ZodMiniString`\<`string`\>; `kind`: `ZodMiniCustom`\<[`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>, [`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>\>; `reason_code`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>, [`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>\>\>; `to`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>\>\>; `curate`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `auto`: `"auto"`; `passed`: `"passed"`; \}\>\>; `groups`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `id`: `ZodMiniString`\<`string`\>; `lead`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `members`: `ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>\>\>\>; `name`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `order`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `court`: `"court"`; `group`: `"group"`; `time`: `"time"`; \}\>\>; `question`: `ZodMiniString`\<`string`\>; `sources`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>\>; \}, `$loose`\>
+> `const` **researchRoomCreateParamsSchema**: `ZodMiniObject`\<\{ `confirmed`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `connections`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `from`: `ZodMiniString`\<`string`\>; `kind`: `ZodMiniCustom`\<[`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>, [`Open`](#open)\<`"cites"` \| `"follows"` \| `"departs_from"` \| `"same_line"` \| `"applies_norm"` \| `"cites_norm"`\>\>; `reason_code`: `ZodMiniOptional`\<`ZodMiniCustom`\<[`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>, [`Open`](#open)\<... \| ... \| ... \| ... \| ... \| ...\>\>\>; `to`: `ZodMiniString`\<`string`\>; \}, `$loose`\>\>\>\>; `curate`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `auto`: `"auto"`; `passed`: `"passed"`; \}\>\>; `groups`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniObject`\<\{ `id`: `ZodMiniString`\<`string`\>; `lead`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `members`: `ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>; \}, `$loose`\>\>\>\>; `name`: `ZodMiniOptional`\<`ZodMiniNullable`\<`ZodMiniString`\<`string`\>\>\>; `order`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `court`: `"court"`; `group`: `"group"`; `time`: `"time"`; \}\>\>; `project_id`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `question`: `ZodMiniString`\<`string`\>; `sources`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniString`\<`string`\>\>\>\>; \}, `$loose`\>
 
 Body of `POST /research-rooms`.
 
@@ -10873,7 +11314,7 @@ Body of `POST /research-rooms`.
 
 #### searchDecisionsInputSchema
 
-> `const` **searchDecisionsInputSchema**: `ZodMiniObject`\<\{ `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; `query`: `ZodMiniString`\<`string`\>; \}, `$loose`\>
+> `const` **searchDecisionsInputSchema**: `ZodMiniObject`\<\{ `area`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `branch`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `arbeit`: `"arbeit"`; `finanz`: `"finanz"`; `ordentlich`: `"ordentlich"`; `patent`: `"patent"`; `sozial`: `"sozial"`; `unbekannt`: `"unbekannt"`; `verfassung`: `"verfassung"`; `verwaltung`: `"verwaltung"`; \}\>\>; `bridge`: `ZodMiniOptional`\<`ZodMiniBoolean`\<`boolean`\>\>; `cited_norm`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `cited_statutes`: `ZodMiniOptional`\<`ZodMiniReadonly`\<`ZodMiniArray`\<`ZodMiniEnum`\<\{ `BauGB`: `"BauGB"`; `BauNVO`: `"BauNVO"`; `BBauG`: `"BBauG"`; `BDSG`: `"BDSG"`; `BKatV`: `"BKatV"`; `DSGVO`: `"DSGVO"`; `FeV`: `"FeV"`; `FZV`: `"FZV"`; `GDPR`: `"GDPR"`; `InsO`: `"InsO"`; `KfzPflVV`: `"KfzPflVV"`; `PflVG`: `"PflVG"`; `StGB`: `"StGB"`; `StPO`: `"StPO"`; `StVG`: `"StVG"`; `StVO`: `"StVO"`; `StVZO`: `"StVZO"`; \}\>\>\>\>; `court`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_from`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `date_to`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; `document_type`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `Beschluss`: `"Beschluss"`; `Gerichtsbescheid`: `"Gerichtsbescheid"`; `Schlussanträge`: `"Schlussanträge"`; `Sonstige`: `"Sonstige"`; `Urteil`: `"Urteil"`; `Verfügung`: `"Verfügung"`; \}\>\>; `limit`: `ZodMiniOptional`\<`ZodMiniInt`\>; `mode`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>\>; `page`: `ZodMiniOptional`\<`ZodMiniInt`\>; `query`: `ZodMiniString`\<`string`\>; `sort`: `ZodMiniOptional`\<`ZodMiniEnum`\<\{ `most_cited`: `"most_cited"`; `relevance`: `"relevance"`; \}\>\>; `spruchkoerper`: `ZodMiniOptional`\<`ZodMiniString`\<`string`\>\>; \}, `$loose`\>
 
 Input of `decisions.search`.
 
@@ -10884,6 +11325,14 @@ Input of `decisions.search`.
 > `const` **searchModeSchema**: `ZodMiniEnum`\<\{ `hybrid`: `"hybrid"`; `keyword`: `"keyword"`; `semantic`: `"semantic"`; \}\>
 
 Retrieval mode of a search.
+
+***
+
+#### searchSortSchema
+
+> `const` **searchSortSchema**: `ZodMiniEnum`\<\{ `most_cited`: `"most_cited"`; `relevance`: `"relevance"`; \}\>
+
+Result ordering of a decision search.
 
 ***
 
@@ -11101,6 +11550,12 @@ The slim result of `checkCitations`.
 
 > **verdict\_counts**: `Record`\<`string`, `number`\>
 
+###### verification\_seal?
+
+> `optional` **verification\_seal?**: [`VerificationSeal`](#verificationseal)
+
+Present when `issue_seal: true` was passed on a completed run.
+
 ***
 
 #### ToolArguments
@@ -11112,6 +11567,10 @@ The arguments each tool takes, by tool name.
 ###### checkCitations
 
 > **checkCitations**: [`CheckCitationsInput`](#checkcitationsinput)
+
+###### corpusCoverage
+
+> **corpusCoverage**: [`CorpusCoverageOptions`](#corpuscoverageoptions)
 
 ###### createResearchRoom
 
@@ -11162,6 +11621,10 @@ The parts of the client that the tools call. A test double can stand in for it.
 ###### citationChecks
 
 > **citationChecks**: `Pick`\<[`Klaracase`](#klaracase)\[`"citationChecks"`\], `"create"`\>
+
+###### corpus?
+
+> `optional` **corpus?**: `Pick`\<[`Corpus`](#corpus), `"coverage"`\>
 
 ###### decisions
 
@@ -11241,7 +11704,7 @@ A JSON Schema document.
 
 #### ToolName
 
-> **ToolName** = `"searchDecisions"` \| `"getDecision"` \| `"getNorm"` \| `"getGuidance"` \| `"lookupTatbestand"` \| `"createResearchRoom"` \| `"checkCitations"`
+> **ToolName** = `"searchDecisions"` \| `"getDecision"` \| `"getNorm"` \| `"getGuidance"` \| `"lookupTatbestand"` \| `"corpusCoverage"` \| `"createResearchRoom"` \| `"checkCitations"`
 
 The names of the tools.
 

@@ -349,6 +349,74 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "procedural_outcomes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "description": "Known values: rechtsmittel_entschieden. Other strings may appear in later releases."
+                        },
+                        "pointer_de": {
+                          "type": "string"
+                        },
+                        "rechtsmittel_outcome": {
+                          "type": "string",
+                          "description": "Known values: aufgehoben, aufgehoben_und_zurueckverwiesen, teilweise_aufgehoben, abgeaendert, zurueckgewiesen, verworfen, unparsed. Other strings may appear in later releases."
+                        },
+                        "outcome_source": {
+                          "type": "string",
+                          "description": "Known values: tenor_pattern. Other strings may appear in later releases."
+                        },
+                        "outcome_evidence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "decided_by": {
+                          "type": "object",
+                          "properties": {
+                            "artifact_id": {
+                              "type": "string"
+                            },
+                            "court": {
+                              "type": "string"
+                            },
+                            "date": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "aktenzeichen": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "artifact_id",
+                            "court",
+                            "date",
+                            "aktenzeichen"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "pointer_de",
+                        "rechtsmittel_outcome",
+                        "outcome_source",
+                        "outcome_evidence",
+                        "decided_by"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "procedural_outcome_note": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -511,6 +579,66 @@
     },
     "payload_truncated": {
       "type": "boolean"
+    },
+    "verification_seal": {
+      "type": "object",
+      "properties": {
+        "seal_id": {
+          "type": "string"
+        },
+        "verify_url": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Known values: gegner_check, citation_check, mcp_corpus_only. Other strings may appear in later releases."
+        },
+        "mode_label": {
+          "type": "string"
+        },
+        "document_sha256": {
+          "type": "string"
+        },
+        "corpus_snapshot_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issued_at": {
+          "type": "string"
+        },
+        "total_citations": {
+          "type": "number"
+        },
+        "verified_count": {
+          "type": "number"
+        },
+        "not_found_count": {
+          "type": "number"
+        },
+        "flagged_count": {
+          "type": "number"
+        },
+        "scope_disclosure": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "seal_id",
+        "verify_url",
+        "mode",
+        "mode_label",
+        "document_sha256",
+        "corpus_snapshot_date",
+        "issued_at",
+        "total_citations",
+        "verified_count",
+        "not_found_count",
+        "flagged_count",
+        "scope_disclosure"
+      ],
+      "additionalProperties": {}
     }
   },
   "required": [

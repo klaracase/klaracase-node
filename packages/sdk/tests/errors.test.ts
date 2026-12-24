@@ -192,6 +192,38 @@ describe("HTTP errors", () => {
     },
   );
 
+  it.each([
+    "feature_disabled_by_organization",
+    "plan_required",
+    "reseller_tenant_forbidden",
+  ] as const)(
+    "maps 403 %s to a non-retryable PermissionError with feature_module",
+    async (code) => {
+      const problem = {
+        type: `https://klaracase.de/docs/api/errors#${code}`,
+        title: "Forbidden",
+        status: 403,
+        detail: "This feature module is not available for this organization.",
+        code,
+        feature_module: "citation_check",
+      };
+      const error = await failureOf(clientAnswering(problem).corpus.coverage());
+      expect(error).toBeInstanceOf(PermissionError);
+      expect(error.status).toBe(403);
+      expect(error.code).toBe(code);
+      expect(error.retryable).toBe(false);
+      expect((error as PermissionError).feature_module).toBe("citation_check");
+      expect(error.extra["feature_module"]).toBe("citation_check");
+    },
+  );
+
+  it("leaves PermissionError.feature_module undefined when absent or non-string", () => {
+    expect(new PermissionError({ status: 403 }).feature_module).toBeUndefined();
+    expect(
+      new PermissionError({ status: 403, extra: { feature_module: 42 } }).feature_module,
+    ).toBeUndefined();
+  });
+
   it("types unit, cap and resets_at of the volume cap and exposes the wait", async () => {
     const error = await failureOf(clientAnswering(volumeCap).corpus.coverage());
     expect(error).toBeInstanceOf(RateLimitError);

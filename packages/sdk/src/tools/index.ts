@@ -17,6 +17,7 @@
  * ```
  */
 import checkCitationsInputJson from "../../schemas/checkCitationsInput.json";
+import corpusCoverageInputJson from "../../schemas/corpusCoverageInput.json";
 import createResearchRoomInputJson from "../../schemas/createResearchRoomInput.json";
 import getDecisionInputJson from "../../schemas/getDecisionInput.json";
 import getGuidanceInputJson from "../../schemas/getGuidanceInput.json";
@@ -27,6 +28,7 @@ import type { Klaracase } from "../client.js";
 import { KlaracaseError } from "../errors.js";
 import type {
   CheckCitationsInput,
+  CorpusCoverageInput,
   CreateResearchRoomInput,
   GetDecisionInput,
   GetGuidanceInput,
@@ -34,6 +36,7 @@ import type {
   LookupTatbestandInput,
   SearchDecisionsInput,
 } from "../inputs.js";
+import type { VerificationSeal } from "../resources/citation-checks.js";
 import type { RequestOptions } from "../types.js";
 
 /** A JSON Schema document. */
@@ -46,6 +49,7 @@ export type ToolName =
   | "getNorm"
   | "getGuidance"
   | "lookupTatbestand"
+  | "corpusCoverage"
   | "createResearchRoom"
   | "checkCitations";
 
@@ -64,6 +68,7 @@ export interface ToolArguments {
   getNorm: GetNormInput;
   getGuidance: GetGuidanceInput;
   lookupTatbestand: LookupTatbestandInput;
+  corpusCoverage: CorpusCoverageInput;
   createResearchRoom: CreateResearchRoomInput;
   checkCitations: CheckCitationsInput;
 }
@@ -77,13 +82,13 @@ export const tools: readonly ToolDefinition[] = [
   {
     name: "searchDecisions",
     description:
-      "Search German court decisions. Phrase the query as German legal concepts. Costs 1 credit per distinct search and month. Returns results with Aktenzeichen, court, date and snippets.",
+      "Search German court decisions. Phrase the query as German legal concepts. Supports filters including court, branch, spruchkoerper, area, cited_norm, cited_statutes, dates and sort (relevance or most_cited). Costs 1 credit per distinct search and credit period. Returns results with Aktenzeichen, court, date and snippets.",
     inputSchema: searchDecisionsInputJson,
   },
   {
     name: "getDecision",
     description:
-      "Read one decision by UUID, Aktenzeichen or ECLI, in full or as one section or Randnummer window. Costs 2 credits per decision and credit period.",
+      "Read one decision by UUID, Aktenzeichen, ECLI, or official reporter citation (BVerfGE, corroborated BGHZ/BGHSt/BSGE/BAGE/BFHE/BVerwGE/BVerfGK), in full, as a section or Randnummer window, or with passages_for claims. Costs 2 credits per decision and credit period.",
     inputSchema: getDecisionInputJson,
   },
   {
@@ -105,6 +110,12 @@ export const tools: readonly ToolDefinition[] = [
     inputSchema: lookupTatbestandInputJson,
   },
   {
+    name: "corpusCoverage",
+    description:
+      "Inspect corpus coverage by court and Gerichtsbarkeit, or pass facet_field (with facet_norm when facet_field is cited_norms) to list indexed filter values such as court_name or cited_norms. Free (0 credits).",
+    inputSchema: corpusCoverageInputJson,
+  },
+  {
     name: "createResearchRoom",
     description:
       "Create a research room: a stored map of decisions, norms and guidance on one question. Call first with confirmed=false (or omitted) for a free preview; call again with confirmed=true only after the user confirms. Storing a room uses included plan allowance or 10 credits.",
@@ -113,7 +124,7 @@ export const tools: readonly ToolDefinition[] = [
   {
     name: "checkCitations",
     description:
-      "Check every court-decision and statute citation in a German legal text against the corpus. One verdict per citation, with offsets into the text. not_found means not found in the corpus, not invented. Costs max(5, ceil(characters / 10000)) credits (5 credits up to 50,000 characters).",
+      "Check every court-decision and statute citation in a German legal text against the corpus. One verdict per citation, with offsets into the text. Optional issue_seal issues a zero-PII verification seal at 0 extra credits. not_found means not found in the corpus, not invented. Costs max(5, ceil(characters / 10000)) credits (5 credits up to 50,000 characters).",
     inputSchema: checkCitationsInputJson,
   },
 ];
@@ -123,6 +134,7 @@ export interface ToolClient {
   decisions: Pick<Klaracase["decisions"], "search" | "get">;
   norms: Pick<Klaracase["norms"], "get">;
   citationChecks: Pick<Klaracase["citationChecks"], "create">;
+  corpus?: Pick<Klaracase["corpus"], "coverage">;
   guidance?: Pick<Klaracase["guidance"], "get">;
   referenceValues?: Pick<Klaracase["referenceValues"], "searchTatbestandskatalog">;
   researchRooms?: Pick<Klaracase["researchRooms"], "create">;
@@ -169,6 +181,8 @@ export interface SlimCitationCheck {
     start_offset: number;
     end_offset: number;
   }>;
+  /** Present when `issue_seal: true` was passed on a completed run. */
+  verification_seal?: VerificationSeal | undefined;
 }
 
 const DEFAULT_MAX_CHARS = 4000;
@@ -285,6 +299,14 @@ async function dispatch(
       const body = await client.referenceValues.searchTatbestandskatalog(params, request);
       return { body, result: body };
     }
+    case "corpusCoverage": {
+      if (client.corpus === undefined) {
+        throw new Error("client.corpus is not configured on this ToolClient.");
+      }
+      const options = input as unknown as CorpusCoverageInput;
+      const body = await client.corpus.coverage(options, request);
+      return { body, result: body };
+    }
     case "createResearchRoom": {
       if (client.researchRooms === undefined) {
         throw new Error("client.researchRooms is not configured on this ToolClient.");
@@ -294,11 +316,13 @@ async function dispatch(
       return { body, result: body };
     }
     case "checkCitations": {
-      const { text, reference_date } = input as unknown as CheckCitationsInput;
-      const body = await client.citationChecks.create(
-        reference_date === undefined ? { text } : { text, reference_date },
-        request,
-      );
+      const { text, reference_date, issue_seal, project_id } =
+        input as unknown as CheckCitationsInput;
+      const params: Parameters<Klaracase["citationChecks"]["create"]>[0] = { text };
+      if (reference_date !== undefined) params.reference_date = reference_date;
+      if (issue_seal !== undefined) params.issue_seal = issue_seal;
+      if (project_id !== undefined) params.project_id = project_id;
+      const body = await client.citationChecks.create(params, request);
       const slim: SlimCitationCheck = {
         id: body.id,
         status: body.status,
@@ -313,6 +337,7 @@ async function dispatch(
           end_offset: finding.end_offset,
         })),
       };
+      if (body.verification_seal !== undefined) slim.verification_seal = body.verification_seal;
       return { body, result: slim };
     }
   }
@@ -320,7 +345,7 @@ async function dispatch(
 
 /** Credits a call can cost at most. A repeat in the same credit period costs 0, so this is an upper bound. */
 function estimatePrice(name: ToolName, input: Record<string, unknown>): number {
-  if (name === "getNorm" || name === "lookupTatbestand") return 0;
+  if (name === "getNorm" || name === "lookupTatbestand" || name === "corpusCoverage") return 0;
   if (name === "getGuidance") return 1;
   if (name === "getDecision") return 2;
   if (name === "createResearchRoom") {
@@ -341,6 +366,7 @@ function normalizeToolName(name: string): ToolName | string {
     check_citations: "checkCitations",
     get_guidance: "getGuidance",
     lookup_tatbestand: "lookupTatbestand",
+    corpus_coverage: "corpusCoverage",
     create_research_room: "createResearchRoom",
   };
   return map[name] ?? (name as ToolName);
@@ -363,6 +389,13 @@ function checkArguments(tool: ToolDefinition, args: unknown): string | null {
     (input["query"] === undefined || input["query"] === null)
   ) {
     return 'Provide either "tbnr" or "query".';
+  }
+  if (
+    tool.name === "corpusCoverage" &&
+    input["facet_field"] === "cited_norms" &&
+    (typeof input["facet_norm"] !== "string" || input["facet_norm"].trim() === "")
+  ) {
+    return 'The argument "facet_norm" is required when "facet_field" is "cited_norms".';
   }
   const properties = (tool.inputSchema["properties"] ?? {}) as Record<string, { type?: string }>;
   for (const [key, value] of Object.entries(input)) {

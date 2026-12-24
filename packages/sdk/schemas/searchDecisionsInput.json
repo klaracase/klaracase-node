@@ -27,6 +27,24 @@
       ],
       "description": "Court jurisdiction (Gerichtsbarkeit), not the legal subject area. \"patent\" covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under \"ordentlich\"."
     },
+    "spruchkoerper": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Chamber or senate filter (Spruchkörper), e.g. \"VIII. Zivilsenat\" or \"2. Senat\"."
+    },
+    "area": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Legal subject area filter (Rechtsgebiet), e.g. \"Mietrecht\" or \"Arbeitsrecht\"."
+    },
+    "sort": {
+      "type": "string",
+      "enum": [
+        "relevance",
+        "most_cited"
+      ],
+      "description": "Result ordering: \"relevance\" (default) or \"most_cited\"."
+    },
     "document_type": {
       "type": "string",
       "enum": [

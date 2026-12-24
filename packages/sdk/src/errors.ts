@@ -20,6 +20,9 @@ export type KlaracaseErrorCode =
   | "pseudonymizer_token_refused"
   | "two_factor_required"
   | "token_ability_missing"
+  | "feature_disabled_by_organization"
+  | "plan_required"
+  | "reseller_tenant_forbidden"
   | "validation_failed"
   | "rate_limited"
   | "volume_cap"
@@ -270,16 +273,26 @@ export class TokenLimitReachedError extends InsufficientCreditsError {
   }
 }
 
-/** 403. The token lacks an ability, or the organization refuses it. */
+/**
+ * 403. The token lacks an ability, the organization or reseller disabled the feature module,
+ * the plan lacks capability, or a reseller tenant token called a non-tenant-isolated module.
+ */
 export class PermissionError extends KlaracaseError {
   override name = "PermissionError";
   /** The ability the endpoint needs, when the code is `token_ability_missing`. */
   readonly required_ability: string | null;
+  /**
+   * The feature module slug refused by the organization, plan, or reseller isolation policy
+   * (`feature_disabled_by_organization`, `plan_required`, `reseller_tenant_forbidden`), when
+   * present on a 403 problem body.
+   */
+  readonly feature_module: string | undefined;
 
   constructor(init: ProblemInit = {}) {
     super(init);
     const ability = this.extra["required_ability"];
     this.required_ability = typeof ability === "string" ? ability : null;
+    this.feature_module = stringOrUndefined(this.extra["feature_module"]);
   }
 }
 

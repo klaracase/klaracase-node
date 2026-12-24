@@ -173,6 +173,74 @@
           "fortgeltung_note": {
             "type": "string"
           },
+          "procedural_outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "description": "Known values: rechtsmittel_entschieden. Other strings may appear in later releases."
+                },
+                "pointer_de": {
+                  "type": "string"
+                },
+                "rechtsmittel_outcome": {
+                  "type": "string",
+                  "description": "Known values: aufgehoben, aufgehoben_und_zurueckverwiesen, teilweise_aufgehoben, abgeaendert, zurueckgewiesen, verworfen, unparsed. Other strings may appear in later releases."
+                },
+                "outcome_source": {
+                  "type": "string",
+                  "description": "Known values: tenor_pattern. Other strings may appear in later releases."
+                },
+                "outcome_evidence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "decided_by": {
+                  "type": "object",
+                  "properties": {
+                    "artifact_id": {
+                      "type": "string"
+                    },
+                    "court": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "aktenzeichen": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "artifact_id",
+                    "court",
+                    "date",
+                    "aktenzeichen"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "state",
+                "pointer_de",
+                "rechtsmittel_outcome",
+                "outcome_source",
+                "outcome_evidence",
+                "decided_by"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "procedural_outcome_note": {
+            "type": "string"
+          },
           "confidence": {
             "anyOf": [
               {
@@ -241,6 +309,10 @@
     },
     "limit": {
       "type": "number"
+    },
+    "sort": {
+      "type": "string",
+      "description": "Known values: relevance, most_cited. Other strings may appear in later releases."
     },
     "mode": {
       "type": "string",

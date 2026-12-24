@@ -155,6 +155,74 @@
     "fortgeltung_note": {
       "type": "string"
     },
+    "procedural_outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "Known values: rechtsmittel_entschieden. Other strings may appear in later releases."
+          },
+          "pointer_de": {
+            "type": "string"
+          },
+          "rechtsmittel_outcome": {
+            "type": "string",
+            "description": "Known values: aufgehoben, aufgehoben_und_zurueckverwiesen, teilweise_aufgehoben, abgeaendert, zurueckgewiesen, verworfen, unparsed. Other strings may appear in later releases."
+          },
+          "outcome_source": {
+            "type": "string",
+            "description": "Known values: tenor_pattern. Other strings may appear in later releases."
+          },
+          "outcome_evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decided_by": {
+            "type": "object",
+            "properties": {
+              "artifact_id": {
+                "type": "string"
+              },
+              "court": {
+                "type": "string"
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "aktenzeichen": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "artifact_id",
+              "court",
+              "date",
+              "aktenzeichen"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "state",
+          "pointer_de",
+          "rechtsmittel_outcome",
+          "outcome_source",
+          "outcome_evidence",
+          "decided_by"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "procedural_outcome_note": {
+      "type": "string"
+    },
     "full_text": {
       "type": "string"
     },
@@ -265,6 +333,73 @@
         }
       },
       "additionalProperties": {}
+    },
+    "passages_for": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rn_start": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "rn_end": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "section": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "matched_terms": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "match_strength": {
+                  "type": "string",
+                  "description": "Known values: strong, partial, weak. Other strings may appear in later releases."
+                }
+              },
+              "required": [
+                "rn_start",
+                "rn_end",
+                "section",
+                "excerpt",
+                "matched_terms",
+                "match_strength"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "claim",
+          "matches"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "passages_for_note": {
+      "type": "string"
     }
   },
   "required": [
@@ -279,9 +414,7 @@
     "metadata",
     "fortgeltung_checked",
     "fortgeltung_note",
-    "full_text",
     "text_length",
-    "truncated",
     "rn_source",
     "rn_source_note",
     "available_sections",

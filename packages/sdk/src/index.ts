@@ -44,6 +44,7 @@ export {
   FACET_FIELDS,
   MAX_CITED_STATUTES,
   SEARCH_MODES,
+  SEARCH_SORTS,
 } from "./enums.js";
 export { getExtra } from "./response.js";
 export {

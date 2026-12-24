@@ -2,6 +2,7 @@ import { asSchema } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import {
   checkCitationsInput,
+  corpusCoverageInput,
   createResearchRoomInput,
   getDecisionInput,
   getGuidanceInput,
@@ -11,6 +12,7 @@ import {
   searchDecisionsInput,
   type KlaracaseToolClient,
 } from "../src/index.js";
+import corpusCoverageExample from "../../sdk/tests/fixtures/examples/corpus.coverage.json";
 import decisionExample from "../../sdk/tests/fixtures/examples/decisions.show.json";
 import guidanceExample from "../../sdk/tests/fixtures/examples/guidance.show.json";
 import normExample from "../../sdk/tests/fixtures/examples/norms.show.json";
@@ -23,6 +25,7 @@ function mockClient() {
   const search = vi.fn(async (..._args: unknown[]) => searchExample);
   const getDecision = vi.fn(async (..._args: unknown[]) => decisionExample);
   const getNorm = vi.fn(async (..._args: unknown[]) => normExample);
+  const coverage = vi.fn(async (..._args: unknown[]) => corpusCoverageExample);
   const getGuidance = vi.fn(async (..._args: unknown[]) => guidanceExample);
   const searchTatbestand = vi.fn(async (..._args: unknown[]) => tatbestandExample);
   const createRoom = vi.fn(async (..._args: unknown[]) => researchRoomsExample);
@@ -30,6 +33,7 @@ function mockClient() {
   const client = {
     decisions: { search, get: getDecision },
     norms: { get: getNorm },
+    corpus: { coverage },
     guidance: { get: getGuidance },
     referenceValues: { searchTatbestandskatalog: searchTatbestand },
     researchRooms: { create: createRoom },
@@ -40,6 +44,7 @@ function mockClient() {
     search,
     getDecision,
     getNorm,
+    coverage,
     getGuidance,
     searchTatbestand,
     createRoom,
@@ -78,6 +83,31 @@ describe("input schemas", () => {
     expect(createResearchRoomInput.safeParse({ question: "ab" }).success).toBe(false);
     expect(checkCitationsInput.safeParse({ text: "too short" }).success).toBe(false);
     expect(checkCitationsInput.safeParse({ text: "x".repeat(20001) }).success).toBe(false);
+    expect(
+      searchDecisionsInput.safeParse({
+        query: "Eigenbedarf",
+        spruchkoerper: "VIII. Zivilsenat",
+        area: "Mietrecht",
+        sort: "most_cited",
+      }).success,
+    ).toBe(true);
+    expect(searchDecisionsInput.safeParse({ query: "Eigenbedarf", sort: "newest" }).success).toBe(
+      false,
+    );
+    expect(
+      getDecisionInput.safeParse({
+        id: "BVerfGE 7, 198",
+        passages_for: ["Ausstrahlungswirkung der Grundrechte"],
+      }).success,
+    ).toBe(true);
+    expect(corpusCoverageInput.safeParse({ facet_field: "cited_norms" }).success).toBe(false);
+    expect(
+      corpusCoverageInput.safeParse({
+        facet_field: "cited_norms",
+        facet_norm: "§ 543 BGB",
+        facet_prefix: "§ 543 ",
+      }).success,
+    ).toBe(true);
   });
 
   it("caps cited_statutes at 8 items, like the server", () => {
@@ -93,10 +123,11 @@ describe("input schemas", () => {
 });
 
 describe("klaracaseTools", () => {
-  it("returns all seven tools with descriptions and JSON Schema the AI SDK can read", async () => {
+  it("returns all eight tools with descriptions and JSON Schema the AI SDK can read", async () => {
     const tools = klaracaseTools(mockClient().client);
     expect(Object.keys(tools).sort()).toEqual([
       "checkCitations",
+      "corpusCoverage",
       "createResearchRoom",
       "getDecision",
       "getGuidance",
@@ -200,8 +231,8 @@ describe("klaracaseTools", () => {
     expect(Array.from(result.norm.text).length).toBeLessThanOrEqual(500);
   });
 
-  it("executes getGuidance, lookupTatbestand and createResearchRoom", async () => {
-    const { client, getGuidance, searchTatbestand, createRoom } = mockClient();
+  it("executes getGuidance, lookupTatbestand, corpusCoverage and createResearchRoom", async () => {
+    const { client, coverage, getGuidance, searchTatbestand, createRoom } = mockClient();
     const tools = klaracaseTools(client);
     await tools.getGuidance.execute?.({ reference: "R 4.5 EStR" }, callOptions);
     expect(getGuidance).toHaveBeenCalledWith("R 4.5 EStR", { max_chars: 4000 }, expect.anything());
@@ -213,6 +244,16 @@ describe("klaracaseTools", () => {
     expect(tatbestandResult).toBe(tatbestandExample);
     expect(searchTatbestand).toHaveBeenCalledWith(
       { query: "Rotlicht", limit: 5 },
+      expect.anything(),
+    );
+
+    const coverageResult = await tools.corpusCoverage.execute?.(
+      { facet_field: "court_name", facet_prefix: "AG " },
+      callOptions,
+    );
+    expect(coverageResult).toBe(corpusCoverageExample);
+    expect(coverage).toHaveBeenCalledWith(
+      { facet_field: "court_name", facet_prefix: "AG " },
       expect.anything(),
     );
 

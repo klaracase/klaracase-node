@@ -6,6 +6,7 @@ import type {
   UploadFile,
   UploadOptions,
 } from "./citation-check-documents.js";
+import type { ProceduralOutcome } from "./decisions.js";
 import type {
   ApiEnvelope,
   CitationCheckStatus,
@@ -21,6 +22,13 @@ export type CitationCheckCreateParams = (
 ) & {
   /** Document date, `YYYY-MM-DD`. Applied to statute citations that name no date themselves. */
   reference_date?: string | undefined;
+  /**
+   * Set `true` to also issue an append-only, zero-PII `verify.klaracase.de` verification seal at 0
+   * extra credits. Default `false`.
+   */
+  issue_seal?: boolean | undefined;
+  /** Optional workspace project UUID to link this citation check run to. */
+  project_id?: string | undefined;
 };
 
 /** Progress counters of a run. */
@@ -60,6 +68,10 @@ export interface MatchedDecision {
   ecli: string | null;
   court: string | null;
   date: string | null;
+  /** Optional pointer-only procedural outcomes when a later instance-chain decision is known. */
+  procedural_outcomes?: ProceduralOutcome[] | undefined;
+  /** Machine-readable caveat accompanying `procedural_outcomes`. */
+  procedural_outcome_note?: string | undefined;
 }
 
 /** What the check read to reach a verdict. */
@@ -114,6 +126,25 @@ export interface UniqueCitation {
 }
 
 /**
+ * Append-only, zero-PII public verification seal issued on `verify.klaracase.de` when
+ * `issue_seal: true` is passed to `POST /citation-checks`.
+ */
+export interface VerificationSeal {
+  seal_id: string;
+  verify_url: string;
+  mode: Open<"gegner_check" | "citation_check" | "mcp_corpus_only">;
+  mode_label: string;
+  document_sha256: string;
+  corpus_snapshot_date: string | null;
+  issued_at: string;
+  total_citations: number;
+  verified_count: number;
+  not_found_count: number;
+  flagged_count: number;
+  scope_disclosure: string;
+}
+
+/**
  * Body of `POST /citation-checks` and `GET /citation-checks/{run}`.
  *
  * Check `status` before you trust the findings. See `assertComplete`.
@@ -138,6 +169,8 @@ export interface CitationCheckRun extends ApiEnvelope {
   completed_at: string | null;
   created_at: string;
   payload_truncated: boolean;
+  /** Present when `issue_seal: true` was passed on a completed run. */
+  verification_seal?: VerificationSeal | undefined;
 }
 
 /** Options of {@link CitationChecks.createFromFile}. */
@@ -153,6 +186,10 @@ export interface CreateFromFileOptions extends UploadOptions {
     | undefined;
   /** Document date, `YYYY-MM-DD`. Applied to statute citations that name no date themselves. */
   reference_date?: string | undefined;
+  /** Set `true` to also issue a zero-PII verification seal at 0 extra credits. Default `false`. */
+  issue_seal?: boolean | undefined;
+  /** Optional workspace project UUID to link this citation check run to. */
+  project_id?: string | undefined;
 }
 
 /**
@@ -219,7 +256,7 @@ export class CitationChecks {
     file: UploadFile,
     options: CreateFromFileOptions = {},
   ): Promise<WithMeta<CitationCheckRun>> {
-    const { wait, reference_date, ...upload } = options;
+    const { wait, reference_date, issue_seal, project_id, ...upload } = options;
     const { signal, timeout, maxRetries, headers } = upload;
     const request: RequestOptions = { signal, timeout, maxRetries, headers };
     const receipt = await this.documents.upload(file, upload);
@@ -228,11 +265,10 @@ export class CitationChecks {
       { pollInterval: wait?.interval, timeout: wait?.timeout },
       request,
     );
-    return this.create(
-      reference_date === undefined
-        ? { document_id: ready.id }
-        : { document_id: ready.id, reference_date },
-      request,
-    );
+    const params: CitationCheckCreateParams = { document_id: ready.id };
+    if (reference_date !== undefined) params.reference_date = reference_date;
+    if (issue_seal !== undefined) params.issue_seal = issue_seal;
+    if (project_id !== undefined) params.project_id = project_id;
+    return this.create(params, request);
   }
 }

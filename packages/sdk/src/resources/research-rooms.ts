@@ -43,6 +43,8 @@ export interface ResearchRoomCreateParams {
   curate?: "passed" | "auto" | undefined;
   /** false (default) for a free preview; true to store and charge. */
   confirmed?: boolean | undefined;
+  /** Optional workspace project UUID to link this room to. */
+  project_id?: string | undefined;
 }
 
 /** Source and connection counts of a research room. */

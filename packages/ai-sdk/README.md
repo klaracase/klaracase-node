@@ -47,17 +47,19 @@ klaracaseTools(client, { tools: ["searchDecisions", "getNorm"] });
 | `getNorm`            | `GET /norms/{reference}`                   | 0 (daily allowance)           |
 | `getGuidance`        | `GET /guidance/{reference}`                | 1                             |
 | `lookupTatbestand`   | `GET /reference-values/tatbestandskatalog` | 0                             |
+| `corpusCoverage`     | `GET /corpus/coverage`                     | 0                             |
 | `createResearchRoom` | `POST /research-rooms`                     | preview 0 / 10 credits stored |
 | `checkCitations`     | `POST /citation-checks` with text          | 5 credits up to 50,000 chars  |
 
 This package is a thin wrapper over `@klaracase/sdk/tools`. The descriptions, the input schemas and
 the dispatch come from there. The input schemas use the parameter names of the REST API. The zod
 schemas are exported too: `searchDecisionsInput`, `getDecisionInput`, `getNormInput`,
-`getGuidanceInput`, `lookupTatbestandInput`, `createResearchRoomInput` and `checkCitationsInput`.
+`getGuidanceInput`, `lookupTatbestandInput`, `corpusCoverageInput`, `createResearchRoomInput` and
+`checkCitationsInput`.
 
 Options of `klaracaseTools(client, options)`:
 
-- `tools`: the names of the tools to return. Default: all seven.
+- `tools`: the names of the tools to return. Default: all eight.
 - `maxChars`: the most characters of text a result carries. Default 4000.
 - `budget`: `{ credits: 20 }`. A call whose price does not fit is not sent.
 - `timeout`, `maxRetries`, `headers`: passed to every call.

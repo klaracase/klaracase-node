@@ -18,6 +18,7 @@ import type {
   Open,
   RequestOptions,
   SearchMode,
+  SearchSort,
   WithMeta,
 } from "../types.js";
 
@@ -27,6 +28,12 @@ export interface DecisionSearchFilters {
   court?: string | undefined;
   /** Court jurisdiction (Gerichtsbarkeit), not a legal subject area. `"patent"` covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `"ordentlich"`. */
   branch?: Branch | undefined;
+  /** Chamber or senate filter (Spruchkörper), max 120 characters, e.g. `"VIII. Zivilsenat"` or `"2. Senat"`. */
+  spruchkoerper?: string | undefined;
+  /** Legal subject area filter (Rechtsgebiet), max 120 characters, e.g. `"Mietrecht"` or `"Arbeitsrecht"`. */
+  area?: string | undefined;
+  /** Result ordering: `"relevance"` (default) or `"most_cited"`. */
+  sort?: SearchSort | undefined;
   document_type?: DocumentType | undefined;
   /** One canonical statute token, for example `§ 906 BGB`. */
   cited_norm?: string | undefined;
@@ -59,6 +66,35 @@ export interface QueryExpansion {
   note: string | null;
 }
 
+/** The deciding higher court in a procedural outcome pointer. */
+export interface ProceduralOutcomeDecidedBy {
+  artifact_id: string;
+  court: string;
+  date: string | null;
+  aktenzeichen: string;
+}
+
+/**
+ * A pointer-only procedural outcome for a decision (ADR-038). Reports what a later decision in
+ * the same proceeding's instance chain ruled in its Tenor; never a treatment label.
+ */
+export interface ProceduralOutcome {
+  state: Open<"rechtsmittel_entschieden">;
+  pointer_de: string;
+  rechtsmittel_outcome: Open<
+    | "aufgehoben"
+    | "aufgehoben_und_zurueckverwiesen"
+    | "teilweise_aufgehoben"
+    | "abgeaendert"
+    | "zurueckgewiesen"
+    | "verworfen"
+    | "unparsed"
+  >;
+  outcome_source: Open<"tenor_pattern">;
+  outcome_evidence: string | null;
+  decided_by: ProceduralOutcomeDecidedBy;
+}
+
 /** One hit of `GET /decisions/search`. */
 export interface DecisionSearchResult {
   id: string;
@@ -76,6 +112,10 @@ export interface DecisionSearchResult {
   source_url?: string | null | undefined;
   fortgeltung_checked: boolean;
   fortgeltung_note: string;
+  /** Optional pointer-only procedural outcomes when a later instance-chain decision is known. */
+  procedural_outcomes?: ProceduralOutcome[] | undefined;
+  /** Machine-readable caveat accompanying `procedural_outcomes`. */
+  procedural_outcome_note?: string | undefined;
   confidence: Open<"high" | "medium" | "low"> | null;
 }
 
@@ -90,6 +130,8 @@ export interface DecisionSearchResponse extends ApiEnvelope {
   truncated: boolean;
   page: number;
   limit: number;
+  /** Present when a non-default sort order (such as `"most_cited"`) was applied. */
+  sort?: Open<SearchSort> | undefined;
   mode: Open<SearchMode>;
   frequently_cited_by_results: unknown[];
   query_expansion: QueryExpansion;
@@ -110,6 +152,28 @@ export interface DecisionGetOptions {
   court?: string | undefined;
   /** `YYYY-MM-DD`. Disambiguates an Aktenzeichen. Ignored for a UUID. */
   date?: string | undefined;
+  /**
+   * Optional 1 to 5 claim strings (5 to 500 characters each). Returns local verbatim passage
+   * matches with Randnummer and section anchors in `passages_for` and `passages_for_note`. Sent as
+   * `passages_for[]=...`.
+   */
+  passages_for?: readonly string[] | undefined;
+}
+
+/** One verbatim passage located locally inside a decision for a claim in `passages_for`. */
+export interface DecisionPassageMatch {
+  rn_start: number | null;
+  rn_end: number | null;
+  section: string | null;
+  excerpt: string;
+  matched_terms: string[];
+  match_strength: Open<"strong" | "partial" | "weak">;
+}
+
+/** Verbatim passage matches for one claim passed in `passages_for`. */
+export interface DecisionPassageClaimMatch {
+  claim: string;
+  matches: DecisionPassageMatch[];
 }
 
 /** Body of `GET /decisions/{id}`. */
@@ -129,9 +193,15 @@ export interface DecisionResponse extends ApiEnvelope {
   };
   fortgeltung_checked: boolean;
   fortgeltung_note: string;
-  full_text: string;
+  /** Optional pointer-only procedural outcomes when a later instance-chain decision is known. */
+  procedural_outcomes?: ProceduralOutcome[] | undefined;
+  /** Machine-readable caveat accompanying `procedural_outcomes`. */
+  procedural_outcome_note?: string | undefined;
+  /** Decision text. Absent when `passages_for` was requested without a range selector (`section`, `rn_from`, `rn_to`). */
+  full_text?: string | undefined;
   text_length: number;
-  truncated: boolean;
+  /** Whether `full_text` was truncated to `max_chars`. Absent when `full_text` is omitted. */
+  truncated?: boolean | undefined;
   rn_source: Open<"printed"> | null;
   rn_source_note: string | null;
   available_sections: string[];
@@ -150,6 +220,10 @@ export interface DecisionResponse extends ApiEnvelope {
         rn_to?: number | null | undefined;
       }
     | undefined;
+  /** Present when `passages_for` was requested: local verbatim passage matches per claim. */
+  passages_for?: DecisionPassageClaimMatch[] | undefined;
+  /** Disclosure note accompanying `passages_for`. */
+  passages_for_note?: string | undefined;
 }
 
 /** Arguments of `GET /decisions/{id}/citations`. */
@@ -247,7 +321,11 @@ export class Decisions {
     );
   }
 
-  /** Read one decision by UUID, Aktenzeichen or ECLI. Costs 1 credit. */
+  /**
+   * Read one decision by UUID, Aktenzeichen, ECLI, or official reporter citation (`BVerfGE`, and
+   * corroborated `BGHZ`, `BGHSt`, `BSGE`, `BAGE`, `BFHE`, `BVerwGE`, `BVerfGK`). Costs 2 credits
+   * per decision per credit period.
+   */
   get(
     id: string,
     options: DecisionGetOptions = {},

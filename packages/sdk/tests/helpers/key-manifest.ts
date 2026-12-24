@@ -89,6 +89,42 @@ const sectionTotal = {
   truncated: L,
 } as const;
 const courtRow = { court: L, count, earliest: L, latest: L } as const;
+const proceduralOutcome = {
+  state: L,
+  pointer_de: L,
+  rechtsmittel_outcome: L,
+  outcome_source: L,
+  outcome_evidence: L,
+  decided_by: { artifact_id: L, court: L, date: L, aktenzeichen: L },
+} as const;
+const verificationSeal = {
+  seal_id: L,
+  verify_url: L,
+  mode: L,
+  mode_label: L,
+  document_sha256: L,
+  corpus_snapshot_date: L,
+  issued_at: L,
+  total_citations: L,
+  verified_count: L,
+  not_found_count: L,
+  flagged_count: L,
+  scope_disclosure: L,
+} as const;
+const decisionPassageClaimMatch = {
+  claim: L,
+  matches: [
+    "array",
+    {
+      rn_start: L,
+      rn_end: L,
+      section: L,
+      excerpt: L,
+      matched_terms: ["array", L],
+      match_strength: L,
+    },
+  ],
+} as const;
 
 export const documentReceiptKeys = manifest<DocumentReceipt>({
   ...envelope,
@@ -161,7 +197,14 @@ export const citationCheckRunKeys = manifest<CitationCheckRun>({
       end_offset: L,
       occurrence_index: L,
       confidence: L,
-      matched_decision: { artifact_id: L, ecli: L, court: L, date: L },
+      matched_decision: {
+        artifact_id: L,
+        ecli: L,
+        court: L,
+        date: L,
+        procedural_outcomes: ["array", proceduralOutcome],
+        procedural_outcome_note: L,
+      },
       subdivision_check: L,
       subdivision_advisory: L,
       check_scope: {
@@ -182,6 +225,7 @@ export const citationCheckRunKeys = manifest<CitationCheckRun>({
   completed_at: L,
   created_at: L,
   payload_truncated: L,
+  verification_seal: verificationSeal,
 });
 
 export const corpusCoverageKeys = manifest<CorpusCoverageResponse>({
@@ -359,6 +403,8 @@ export const decisionSearchKeys = manifest<DecisionSearchResponse>({
       fundstelle: L,
       fortgeltung_checked: L,
       fortgeltung_note: L,
+      procedural_outcomes: ["array", proceduralOutcome],
+      procedural_outcome_note: L,
       confidence: L,
       corpus_url: L,
       source_url: L,
@@ -372,6 +418,7 @@ export const decisionSearchKeys = manifest<DecisionSearchResponse>({
   truncated: L,
   page: L,
   limit: L,
+  sort: L,
   mode: L,
   frequently_cited_by_results: ["array", L],
   query_expansion: queryExpansion,
@@ -391,6 +438,8 @@ export const decisionKeys = manifest<DecisionResponse>({
   metadata: { document_type: L, ecli: L, file_numbers: ["array", L] },
   fortgeltung_checked: L,
   fortgeltung_note: L,
+  procedural_outcomes: ["array", proceduralOutcome],
+  procedural_outcome_note: L,
   full_text: L,
   text_length: L,
   truncated: L,
@@ -401,6 +450,8 @@ export const decisionKeys = manifest<DecisionResponse>({
   available_range_scope: L,
   has_rn_anchors: L,
   returned_range: { section_heading: L, rn_from: L, rn_to: L },
+  passages_for: ["array", decisionPassageClaimMatch],
+  passages_for_note: L,
 });
 
 export const normKeys = manifest<NormResponse>({

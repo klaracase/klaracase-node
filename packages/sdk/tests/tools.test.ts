@@ -10,6 +10,7 @@ import { callTool, tools, type ToolBudget, type ToolClient } from "../src/tools/
 import budgetEmpty from "./fixtures/conformance/problems/insufficient_credits.api_budget_empty.json";
 import tokenLimitReached from "./fixtures/conformance/problems/token_limit_reached.json";
 import runExample from "./fixtures/examples/citation-checks.show.json";
+import corpusCoverageExample from "./fixtures/examples/corpus.coverage.json";
 import decisionExample from "./fixtures/examples/decisions.show.json";
 import normExample from "./fixtures/examples/norms.show.json";
 import guidanceExample from "./fixtures/examples/guidance.show.json";
@@ -23,27 +24,30 @@ function mockClient() {
   const norm = vi.fn(async (..._args: unknown[]) => normExample);
   const getGuidance = vi.fn(async (..._args: unknown[]) => guidanceExample);
   const searchTatbestand = vi.fn(async (..._args: unknown[]) => tatbestandExample);
+  const coverage = vi.fn(async (..._args: unknown[]) => corpusCoverageExample);
   const createRoom = vi.fn(async (..._args: unknown[]) => researchRoomsExample);
   const create = vi.fn(async (..._args: unknown[]) => runExample);
   const client = {
     decisions: { search, get },
     norms: { get: norm },
+    corpus: { coverage },
     guidance: { get: getGuidance },
     referenceValues: { searchTatbestandskatalog: searchTatbestand },
     researchRooms: { create: createRoom },
     citationChecks: { create },
   } as unknown as ToolClient;
-  return { client, search, get, norm, getGuidance, searchTatbestand, createRoom, create };
+  return { client, search, get, norm, coverage, getGuidance, searchTatbestand, createRoom, create };
 }
 
 describe("tools", () => {
-  it("has seven tools with names, descriptions and JSON Schema inputs", () => {
+  it("has eight tools with names, descriptions and JSON Schema inputs", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
       "searchDecisions",
       "getDecision",
       "getNorm",
       "getGuidance",
       "lookupTatbestand",
+      "corpusCoverage",
       "createResearchRoom",
       "checkCitations",
     ]);
@@ -379,5 +383,95 @@ describe("callTool budget", () => {
     expect(await callTool(client, "lookupTatbestand", {})).toMatchObject({
       error: { code: "invalid_arguments" },
     });
+  });
+
+  it("dispatches corpusCoverage (and corpus_coverage alias) with 0 credit cost and checks cited_norms", async () => {
+    const { client, coverage } = mockClient();
+    const zeroBudget: ToolBudget = { credits: 0 };
+    const result = await callTool(
+      client,
+      "corpusCoverage",
+      { facet_field: "court_name", facet_prefix: "AG " },
+      { budget: zeroBudget },
+    );
+    expect(result).toBe(corpusCoverageExample);
+    expect(coverage).toHaveBeenCalledWith({ facet_field: "court_name", facet_prefix: "AG " }, {});
+    expect(zeroBudget.credits).toBe(0);
+
+    await callTool(client, "corpus_coverage", {
+      facet_field: "cited_norms",
+      facet_norm: "§ 543 BGB",
+    });
+    expect(coverage).toHaveBeenLastCalledWith(
+      { facet_field: "cited_norms", facet_norm: "§ 543 BGB" },
+      {},
+    );
+
+    expect(await callTool(client, "corpusCoverage", { facet_field: "cited_norms" })).toMatchObject({
+      error: { code: "invalid_arguments" },
+    });
+  });
+
+  it("forwards 0.126.0 arguments on searchDecisions, getDecision, createResearchRoom and checkCitations", async () => {
+    const { client, search, get, createRoom, create } = mockClient();
+    await callTool(client, "searchDecisions", {
+      query: "Eigenbedarf",
+      spruchkoerper: "VIII. Zivilsenat",
+      area: "Mietrecht",
+      sort: "most_cited",
+    });
+    expect(search).toHaveBeenLastCalledWith(
+      "Eigenbedarf",
+      { spruchkoerper: "VIII. Zivilsenat", area: "Mietrecht", sort: "most_cited" },
+      {},
+    );
+
+    await callTool(client, "getDecision", {
+      id: "BVerfGE 7, 198",
+      passages_for: ["Ausstrahlungswirkung der Grundrechte auf das Privatrecht"],
+    });
+    expect(get).toHaveBeenLastCalledWith(
+      "BVerfGE 7, 198",
+      {
+        passages_for: ["Ausstrahlungswirkung der Grundrechte auf das Privatrecht"],
+        max_chars: 4000,
+      },
+      {},
+    );
+
+    const projectId = "0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f";
+    await callTool(client, "createResearchRoom", {
+      question: "Eigenbedarf?",
+      project_id: projectId,
+      confirmed: false,
+    });
+    expect(createRoom).toHaveBeenLastCalledWith(
+      { question: "Eigenbedarf?", project_id: projectId, confirmed: false },
+      {},
+    );
+
+    const seal = {
+      seal_id: "seal-1",
+      verify_url: "https://verify.klaracase.de/s/seal-1",
+      mode: "mcp_corpus_only",
+      mode_label: "klaracase MCP Citation Check (corpus only)",
+      document_sha256: "a".repeat(64),
+      corpus_snapshot_date: "2026-12-24",
+      issued_at: "2026-12-24T12:00:00+00:00",
+      total_citations: 2,
+      verified_count: 1,
+      not_found_count: 1,
+      flagged_count: 0,
+      scope_disclosure: "Citation check attestation.",
+    };
+    create.mockResolvedValueOnce({ ...runExample, verification_seal: seal } as never);
+    const text = "x".repeat(60);
+    const checked = (await callTool(client, "checkCitations", {
+      text,
+      issue_seal: true,
+      project_id: projectId,
+    })) as Record<string, unknown>;
+    expect(create).toHaveBeenLastCalledWith({ text, issue_seal: true, project_id: projectId }, {});
+    expect(checked["verification_seal"]).toEqual(seal);
   });
 });

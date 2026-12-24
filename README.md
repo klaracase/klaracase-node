@@ -231,10 +231,11 @@ with `encrypted_pdf`. They throw `DocumentTimeoutError` when the time runs out.
 | `client.corpus.coverage(options)`                             | `GET /corpus/coverage`                            |
 | `client.corpus.facets(field, options)`                        | `GET /corpus/facets/{field}`                      |
 
-An `id` can be a UUID, an Aktenzeichen or an ECLI. The client encodes every path parameter as one
-segment, so `VIII ZR 271/17` is sent as `VIII%20ZR%20271%2F17`. Arrays go out as
-`cited_statutes[]=StGB&cited_statutes[]=StPO`. Options that you leave out or set to `undefined` are
-not sent.
+An `id` can be a UUID, an Aktenzeichen, an ECLI, or an official reporter citation (`BVerfGE`, and
+corroborated `BGHZ`, `BGHSt`, `BSGE`, `BAGE`, `BFHE`, `BVerwGE`, `BVerfGK`). The client encodes
+every path parameter as one segment, so `VIII ZR 271/17` is sent as `VIII%20ZR%20271%2F17`. Arrays
+go out as `cited_statutes[]=StGB&cited_statutes[]=StPO` or `passages_for[]=...`. Options that you
+leave out or set to `undefined` are not sent.
 
 Full parameter lists are in the [API reference](https://klaracase.de/docs/api).
 
@@ -333,7 +334,7 @@ try {
 | `AuthenticationError`                         | 401                                                    |
 | `InsufficientCreditsError`                    | 402, with `cost`, `balance`, `reason` and `topUpUrl`   |
 | `TokenLimitReachedError`                      | 402 `token_limit_reached`. It extends the class above. |
-| `PermissionError`                             | 403, with `required_ability`                           |
+| `PermissionError`                             | 403, with `required_ability` and `feature_module`      |
 | `NotFoundError`                               | 404                                                    |
 | `ConflictError`                               | 409                                                    |
 | `ValidationError`                             | 422, with `errors`. Also raised before any request.    |
@@ -591,7 +592,7 @@ const checked = z.parse(decisionSearchResponseSchema, JSON.parse(JSON.stringify(
 
 ## Tools for agents
 
-`@klaracase/sdk/tools` has seven tool definitions and a dispatcher. It has no runtime dependency, so
+`@klaracase/sdk/tools` has eight tool definitions and a dispatcher. It has no runtime dependency, so
 it works with any agent loop that takes JSON Schema tools: Anthropic, OpenAI, an MCP host, your own.
 
 ```ts
@@ -615,6 +616,7 @@ const result = await callTool(client, "getDecision", { id: "VIII ZR 271/17" });
 | `getNorm`            | `norms.get`                                | the body, with the norm text cut to `maxChars`                                                                                         |
 | `getGuidance`        | `guidance.get`                             | the body, with `max_chars` 4000 unless you set `maxChars`                                                                              |
 | `lookupTatbestand`   | `referenceValues.searchTatbestandskatalog` | matching KBA Tatbestandskatalog entries, Regelsatz, points, driving ban and attribution                                                |
+| `corpusCoverage`     | `corpus.coverage`                          | corpus coverage by court/branch, or indexed filter values when `facet_field` is set                                                    |
 | `createResearchRoom` | `researchRooms.create`                     | the body (preview or stored room)                                                                                                      |
 | `checkCitations`     | `citationChecks.create`                    | a slim run: `id`, `status`, `verdict_counts`, `unique_citations`, and per finding `id`, `canonical`, `verdict`, `raw_text` and offsets |
 
@@ -641,7 +643,7 @@ Read the `status` of a `checkCitations` result before you rely on its verdicts.
 
 ### Vercel AI SDK
 
-`@klaracase/ai-sdk` is a thin wrapper over these tools. It gives you the seven tools in the shape that
+`@klaracase/ai-sdk` is a thin wrapper over these tools. It gives you the eight tools in the shape that
 `generateText` and `streamText` take. The AI SDK abort signal cancels the request.
 
 ```ts
@@ -682,7 +684,7 @@ This SDK follows [semantic versioning](https://semver.org), with the usual 0.x r
 
 ## Stability and privacy
 
-This SDK is 0.x and tracks API release 0.125.0.
+This SDK is 0.x and tracks API release 0.126.0.
 
 The SDK sends no telemetry. The only thing it adds to a request is the User-Agent header
 `klaracase-node/<version> <runtime>/<version>`, for example `klaracase-node/0.1.0 node/22.12.0`.

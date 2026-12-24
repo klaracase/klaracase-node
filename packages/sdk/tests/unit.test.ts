@@ -707,3 +707,261 @@ describe("API release 0.123.0 to 0.125.0 operations and changes", () => {
     );
   });
 });
+
+describe("API release 0.126.0 parameters and responses", () => {
+  it("decisions.search sends spruchkoerper, area, sort and parses sort + procedural_outcomes", async () => {
+    const body = {
+      results: [
+        {
+          id: "0193b0c4-5f1e-7a2b-9c3d-4e5f6a7b8c9d",
+          aktenzeichen: "5 U 12/20",
+          court: "OLG Hamm",
+          date: "2020-05-10",
+          document_type: "Urteil",
+          title: "OLG Hamm 5 U 12/20",
+          snippet: "…",
+          snippets: [],
+          chunk_title: null,
+          rn_range: null,
+          fundstelle: null,
+          fortgeltung_checked: false,
+          fortgeltung_note: "not checked",
+          procedural_outcomes: [
+            {
+              state: "rechtsmittel_entschieden",
+              pointer_de: "Rechtsmittel entschieden – siehe BGH, VIII ZR 100/20",
+              rechtsmittel_outcome: "aufgehoben",
+              outcome_source: "tenor_pattern",
+              outcome_evidence: "Das Urteil wird aufgehoben.",
+              decided_by: {
+                artifact_id: "0193b0c4-0000-7000-8000-000000000001",
+                court: "BGH",
+                date: "2021-04-14",
+                aktenzeichen: "VIII ZR 100/20",
+              },
+            },
+          ],
+          procedural_outcome_note: "Procedural fact only.",
+          confidence: "high",
+        },
+      ],
+      payload_truncated: false,
+      total_available: { value: 1, is_floor: false },
+      total_available_basis: "matching_indexed_passages_lexical_arm",
+      candidate_pool: 1,
+      pool_exhaustive: true,
+      truncated: false,
+      page: 1,
+      limit: 20,
+      sort: "most_cited",
+      mode: "hybrid",
+      frequently_cited_by_results: [],
+      query_expansion: { status: "abstained", applied: false, reason: null, note: null },
+      api_version: "0.126.0",
+      changelog_url: "https://klaracase.de/docs/mcp/changelog",
+      credits: { metered: true, cost: 1, credits_remaining: 10 },
+    };
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(body) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.decisions.search("Eigenbedarfskündigung", {
+          spruchkoerper: "VIII. Zivilsenat",
+          area: "Mietrecht",
+          sort: "most_cited",
+        });
+        expect(res.sort).toBe("most_cited");
+        expect(res.results[0]?.procedural_outcomes?.[0]?.rechtsmittel_outcome).toBe("aufgehoben");
+        expect(res.results[0]?.procedural_outcome_note).toBe("Procedural fact only.");
+        const url = new URL(mock.requests[0]!.target, mock.baseUrl);
+        expect(url.searchParams.get("spruchkoerper")).toBe("VIII. Zivilsenat");
+        expect(url.searchParams.get("area")).toBe("Mietrecht");
+        expect(url.searchParams.get("sort")).toBe("most_cited");
+      },
+    );
+  });
+
+  it("decisions.get sends passages_for[] and parses passages_for response and official reporter id", async () => {
+    const body = {
+      id: "0193b0c4-5f1e-7a2b-9c3d-4e5f6a7b8c9d",
+      aktenzeichen: "1 BvR 400/51",
+      court: "BVerfG",
+      date: "1958-01-15",
+      jurisdiction: "DE",
+      metadata: { document_type: "Urteil", ecli: null, file_numbers: ["1 BvR 400/51"] },
+      fortgeltung_checked: false,
+      fortgeltung_note: "not checked",
+      text_length: 42000,
+      rn_source: "printed",
+      rn_source_note: null,
+      available_sections: ["Leitsatz", "Gründe"],
+      available_range: { rn_from: 1, rn_to: 80, rn_source: "printed" },
+      available_range_scope: "decision",
+      has_rn_anchors: true,
+      passages_for: [
+        {
+          claim: "Ausstrahlungswirkung der Grundrechte",
+          matches: [
+            {
+              rn_start: 25,
+              rn_end: 25,
+              section: "Gründe",
+              excerpt: "Die Grundrechte sind in erster Linie Abwehrrechte...",
+              matched_terms: ["ausstrahlungswirkung", "grundrechte"],
+              match_strength: "strong",
+            },
+          ],
+        },
+      ],
+      passages_for_note: "Passages are located locally by deterministic lexical matching.",
+      api_version: "0.126.0",
+      changelog_url: "https://klaracase.de/docs/mcp/changelog",
+      credits: { metered: true, cost: 2, credits_remaining: 10 },
+    };
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(body) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.decisions.get("BVerfGE 7, 198", {
+          passages_for: [
+            "Ausstrahlungswirkung der Grundrechte",
+            "Meinungsfreiheit als objektive Wertordnung",
+          ],
+        });
+        expect(res.passages_for?.[0]?.matches[0]?.match_strength).toBe("strong");
+        expect(res.passages_for_note).toContain("lexical matching");
+        const req = mock.requests[0]!;
+        const url = new URL(req.target, mock.baseUrl);
+        expect(url.pathname).toBe("/api/v1/decisions/BVerfGE%207%2C%20198");
+        expect(url.searchParams.getAll("passages_for[]")).toEqual([
+          "Ausstrahlungswirkung der Grundrechte",
+          "Meinungsfreiheit als objektive Wertordnung",
+        ]);
+      },
+    );
+  });
+
+  it("corpus.coverage sends folded facet parameters and preserves trailing space in facet_prefix", async () => {
+    const facetsBody = {
+      field: "court_name",
+      applies_to: "DECISION",
+      values: { "AG Berlin-Mitte": { value: 120, is_floor: false } },
+      total_values: 1,
+      truncated: false,
+      value_limit: 500,
+      count_basis: "indexed_passages",
+      as_of: "2026-12-24T09:00:00+00:00",
+      api_version: "0.126.0",
+      changelog_url: "https://klaracase.de/docs/mcp/changelog",
+      credits: { metered: true, cost: 0, credits_remaining: 18 },
+    };
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(facetsBody) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.corpus.coverage({
+          facet_field: "court_name",
+          facet_type: "decision",
+          facet_prefix: "AG ",
+        });
+        expect(res.field).toBe("court_name");
+        expect(res.values["AG Berlin-Mitte"]?.value).toBe(120);
+        expect(mock.requests[0]!.target).toContain("facet_prefix=AG%20");
+        const url = new URL(mock.requests[0]!.target, mock.baseUrl);
+        expect(url.searchParams.get("facet_field")).toBe("court_name");
+        expect(url.searchParams.get("facet_type")).toBe("decision");
+        expect(url.searchParams.get("facet_prefix")).toBe("AG ");
+      },
+    );
+  });
+
+  it("citationChecks.create sends issue_seal and project_id and parses verification_seal", async () => {
+    const seal = {
+      seal_id: "0193b0c9-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+      verify_url: "https://verify.klaracase.de/s/0193b0c9-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+      mode: "citation_check",
+      mode_label: "klaracase Citation Check",
+      document_sha256: "a".repeat(64),
+      corpus_snapshot_date: "2026-12-24",
+      issued_at: "2026-12-24T12:00:00+00:00",
+      total_citations: 1,
+      verified_count: 1,
+      not_found_count: 0,
+      flagged_count: 0,
+      scope_disclosure: "Citation check attestation (zero-PII SHA-256 verification seal).",
+    };
+    const responseBody = {
+      id: "0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+      status: "complete",
+      source: "api_v1",
+      progress: { citations_total: 1, citations_checked: 1, unique_citations_total: 1 },
+      verdict_counts: { verified_corpus: 1 },
+      partial: false,
+      unverified_count: 0,
+      reason_counts: [],
+      unique_citations: [],
+      extraction: {
+        detected: 1,
+        dropped: 0,
+        dropped_unreadable: 0,
+        dropped_truncation: 0,
+        dropped_trailing_noun: 0,
+        dropped_stacked_subdivision: 0,
+        dropped_refused_collision: 0,
+        dropped_by_token: [],
+        dropped_unreadable_texts: [],
+        refused_contract_collision: [],
+        not_verifiable: 0,
+        not_verifiable_by_type: [],
+        possible_citations_unparsed: 0,
+        possible_citations_unparsed_texts: [],
+      },
+      notes: [],
+      findings_unavailable_reason: null,
+      findings_purged_at: null,
+      findings: [],
+      submitted_at: "2026-12-24T12:00:00+00:00",
+      completed_at: "2026-12-24T12:00:00+00:00",
+      created_at: "2026-12-24T12:00:00+00:00",
+      payload_truncated: false,
+      verification_seal: seal,
+      api_version: "0.126.0",
+      changelog_url: "https://klaracase.de/docs/mcp/changelog",
+      credits: { metered: true, cost: 5, credits_remaining: 18 },
+    };
+    const projectId = "0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f";
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(responseBody) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        const res = await client.citationChecks.create({
+          text: "Der BGH hat mit Urteil vom 15.11.2001 – 1 StR 185/01 zu § 266 StGB entschieden.",
+          issue_seal: true,
+          project_id: projectId,
+        });
+        expect(res.verification_seal).toEqual(seal);
+        const sent = JSON.parse(mock.requests[0]!.body.toString("utf8")) as Record<string, unknown>;
+        expect(sent["issue_seal"]).toBe(true);
+        expect(sent["project_id"]).toBe(projectId);
+      },
+    );
+  });
+
+  it("researchRooms.create sends project_id in JSON body", async () => {
+    const projectId = "0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f";
+    await withMock(
+      [{ status: 200, headers: jsonHeaders, bodyText: JSON.stringify(researchRoomsExample) }],
+      async (mock) => {
+        const client = new Klaracase({ token: "t", baseUrl: `${mock.baseUrl}/api/v1` });
+        await client.researchRooms.create({
+          question: "Wann darf der Vermieter wegen Eigenbedarfs kündigen?",
+          sources: ["1 StR 185/01", "§ 573 BGB"],
+          project_id: projectId,
+          confirmed: false,
+        });
+        const sent = JSON.parse(mock.requests[0]!.body.toString("utf8")) as Record<string, unknown>;
+        expect(sent["project_id"]).toBe(projectId);
+      },
+    );
+  });
+});

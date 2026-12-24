@@ -14,6 +14,14 @@
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "description": "Document date, YYYY-MM-DD. Applied to statute citations that name no date."
+        },
+        "issue_seal": {
+          "type": "boolean",
+          "description": "Set true to also issue an append-only, zero-PII verify.klaracase.de verification seal at 0 extra credits. Default false."
+        },
+        "project_id": {
+          "type": "string",
+          "description": "Optional workspace project UUID to link this resource to."
         }
       },
       "required": [
@@ -34,6 +42,14 @@
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "description": "Document date, YYYY-MM-DD. Applied to statute citations that name no date."
+        },
+        "issue_seal": {
+          "type": "boolean",
+          "description": "Set true to also issue an append-only, zero-PII verify.klaracase.de verification seal at 0 extra credits. Default false."
+        },
+        "project_id": {
+          "type": "string",
+          "description": "Optional workspace project UUID to link this resource to."
         }
       },
       "required": [

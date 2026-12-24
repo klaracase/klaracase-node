@@ -129,7 +129,7 @@ describe("schema types equal the SDK types", () => {
     expectTypeOf<Infer<typeof schemas.corpusCoverageOptionsSchema>>().toEqualTypeOf<
       Known<CorpusCoverageOptions>
     >();
-    expectTypeOf<Infer<typeof schemas.corpusCoverageOptionsSchema>>().toEqualTypeOf<
+    expectTypeOf<Infer<typeof schemas.corpusCoverageInputSchema>>().toEqualTypeOf<
       Known<CorpusCoverageInput>
     >();
     expectTypeOf<Infer<typeof schemas.corpusFacetsOptionsSchema>>().toEqualTypeOf<
@@ -347,6 +347,67 @@ describe("request schemas", () => {
     expect(bad(schemas.checkCitationsInputSchema, { text: "x".repeat(20001) })).toBe(false);
     expect(bad(schemas.datapackageCreateParamsSchema, { ids: [] })).toBe(false);
     expect(bad(schemas.corpusFacetsOptionsSchema, { type: "case" })).toBe(false);
+
+    // 0.126.0 validation checks
+    expect(bad(search, { query: "Untreue", sort: "most_cited" })).toBe(true);
+    expect(bad(search, { query: "Untreue", sort: "newest" })).toBe(false);
+    expect(bad(search, { query: "Untreue", spruchkoerper: "x".repeat(121) })).toBe(false);
+    expect(bad(search, { query: "Untreue", area: "x".repeat(121) })).toBe(false);
+    expect(bad(schemas.getDecisionInputSchema, { id: "BVerfGE 7, 198" })).toBe(true);
+    expect(
+      bad(schemas.getDecisionInputSchema, {
+        id: "1 StR 185/01",
+        passages_for: ["Vermögensbetreuungspflicht"],
+      }),
+    ).toBe(true);
+    expect(bad(schemas.getDecisionInputSchema, { id: "1 StR 185/01", passages_for: [] })).toBe(
+      false,
+    );
+    expect(
+      bad(schemas.getDecisionInputSchema, { id: "1 StR 185/01", passages_for: ["abcd"] }),
+    ).toBe(false);
+    expect(
+      bad(schemas.getDecisionInputSchema, {
+        id: "1 StR 185/01",
+        passages_for: ["claim 1", "claim 2", "claim 3", "claim 4", "claim 5", "claim 6"],
+      }),
+    ).toBe(false);
+    expect(bad(schemas.corpusCoverageOptionsSchema, { facet_field: "court_name" })).toBe(true);
+    expect(bad(schemas.corpusCoverageOptionsSchema, { facet_field: "cited_norms" })).toBe(false);
+    expect(
+      bad(schemas.corpusCoverageOptionsSchema, {
+        facet_field: "cited_norms",
+        facet_norm: "§ 543 BGB",
+      }),
+    ).toBe(true);
+    expect(
+      bad(schemas.corpusCoverageOptionsSchema, {
+        facet_field: "court_name",
+        facet_prefix: "AG ",
+      }),
+    ).toBe(true);
+    expect(
+      z.parse(schemas.corpusCoverageOptionsSchema, {
+        facet_field: "court_name",
+        facet_prefix: "AG ",
+      }).facet_prefix,
+    ).toBe("AG ");
+    expect(bad(schemas.corpusCoverageOptionsSchema, { facet_type: "case" })).toBe(false);
+    expect(bad(schemas.corpusCoverageOptionsSchema, { facet_norm: "x".repeat(121) })).toBe(false);
+    expect(bad(schemas.corpusCoverageOptionsSchema, { facet_prefix: "x".repeat(121) })).toBe(false);
+    expect(
+      bad(schemas.checkCitationsInputSchema, {
+        text: "x".repeat(60),
+        issue_seal: true,
+        project_id: "0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+      }),
+    ).toBe(true);
+    expect(
+      bad(schemas.createResearchRoomInputSchema, {
+        question: "Eigenbedarf?",
+        project_id: "0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+      }),
+    ).toBe(true);
   });
 
   it("accept open enums where the contract names no closed list", () => {

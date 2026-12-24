@@ -5,7 +5,7 @@
     "id": {
       "type": "string",
       "minLength": 1,
-      "description": "A decision UUID, an Aktenzeichen or an ECLI."
+      "description": "A decision UUID, an Aktenzeichen, an ECLI, or an official reporter citation (BVerfGE, corroborated BGHZ/BGHSt/BSGE/BAGE/BFHE/BVerwGE/BVerfGK)."
     },
     "direction": {
       "type": "string",

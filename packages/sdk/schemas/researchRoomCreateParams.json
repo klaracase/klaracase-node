@@ -105,6 +105,10 @@
     "confirmed": {
       "type": "boolean",
       "description": "false (default): a preview that stores and charges nothing. true: store the room."
+    },
+    "project_id": {
+      "type": "string",
+      "description": "Optional workspace project UUID to link this resource to."
     }
   },
   "required": [

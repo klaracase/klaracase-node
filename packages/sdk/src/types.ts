@@ -15,6 +15,7 @@ import type {
   CITED_STATUTES,
   DOCUMENT_TYPES,
   SEARCH_MODES,
+  SEARCH_SORTS,
 } from "./enums.js";
 
 /** A string union that still accepts values the API may add later. */
@@ -28,6 +29,9 @@ export type Branch = (typeof BRANCHES)[number];
 
 /** Retrieval mode of a search. */
 export type SearchMode = (typeof SEARCH_MODES)[number];
+
+/** Result ordering of a decision search. */
+export type SearchSort = (typeof SEARCH_SORTS)[number];
 
 /** Document type of a decision. */
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];

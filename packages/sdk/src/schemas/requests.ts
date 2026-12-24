@@ -8,6 +8,7 @@ import {
   FACET_FIELDS,
   MAX_CITED_STATUTES,
   SEARCH_MODES,
+  SEARCH_SORTS,
 } from "../enums.js";
 import { described, isoDate, open } from "./common.js";
 
@@ -18,6 +19,11 @@ export const branchSchema = described(
 );
 /** Retrieval mode of a search. */
 export const searchModeSchema = described(z.enum(SEARCH_MODES), "Retrieval mode. Default hybrid.");
+/** Result ordering of a decision search. */
+export const searchSortSchema = described(
+  z.enum(SEARCH_SORTS),
+  'Result ordering: "relevance" (default) or "most_cited".',
+);
 /** Document type of a decision. */
 export const documentTypeSchema = described(
   z.enum(DOCUMENT_TYPES),
@@ -56,6 +62,19 @@ const bridge = described(
 const searchFiltersShape = {
   court: z.optional(court),
   branch: z.optional(branchSchema),
+  spruchkoerper: z.optional(
+    described(
+      z.string().check(z.maxLength(120)),
+      'Chamber or senate filter (Spruchkörper), e.g. "VIII. Zivilsenat" or "2. Senat".',
+    ),
+  ),
+  area: z.optional(
+    described(
+      z.string().check(z.maxLength(120)),
+      'Legal subject area filter (Rechtsgebiet), e.g. "Mietrecht" or "Arbeitsrecht".',
+    ),
+  ),
+  sort: z.optional(searchSortSchema),
   document_type: z.optional(documentTypeSchema),
   cited_norm: z.optional(citedNorm),
   cited_statutes: z.optional(citedStatutes),
@@ -111,7 +130,7 @@ export const crossTypeSearchInputSchema = z.looseObject({
 
 const decisionId = described(
   z.string().check(z.minLength(1)),
-  "A decision UUID, an Aktenzeichen or an ECLI.",
+  "A decision UUID, an Aktenzeichen, an ECLI, or an official reporter citation (BVerfGE, corroborated BGHZ/BGHSt/BSGE/BAGE/BFHE/BVerwGE/BVerfGK).",
 );
 const decisionDisambiguation = {
   court: z.optional(described(z.string(), "Court short form, to disambiguate an Aktenzeichen.")),
@@ -126,6 +145,16 @@ const decisionGetShape = {
   rn_to: z.optional(described(z.int().check(z.gte(1)), "Last Randnummer to return, inclusive.")),
   section: z.optional(decisionSectionSchema),
   ...decisionDisambiguation,
+  passages_for: z.optional(
+    described(
+      z.readonly(
+        z
+          .array(z.string().check(z.minLength(5), z.maxLength(500)))
+          .check(z.minLength(1), z.maxLength(5)),
+      ),
+      "Optional 1 to 5 claim strings (5 to 500 characters each). Returns local verbatim passage matches with Randnummer and section anchors inside this decision.",
+    ),
+  ),
 } as const;
 
 /** Options of `GET /decisions/{id}`. */
@@ -203,14 +232,25 @@ export const datapackageCreateParamsSchema = z.looseObject({
 const referenceDate = z.optional(
   isoDate("Document date, YYYY-MM-DD. Applied to statute citations that name no date."),
 );
+const issueSeal = z.optional(
+  described(
+    z.boolean(),
+    "Set true to also issue an append-only, zero-PII verify.klaracase.de verification seal at 0 extra credits. Default false.",
+  ),
+);
+const projectId = z.optional(
+  described(z.string(), "Optional workspace project UUID to link this resource to."),
+);
 
-/** Input of the citation check tool: a text and, optionally, the document date. */
+/** Input of the citation check tool: a text and optional date, seal and project options. */
 export const checkCitationsInputSchema = z.looseObject({
   text: described(
     z.string().check(z.minLength(50), z.maxLength(20000)),
     "The German legal text to check, 50 to 20,000 characters.",
   ),
   reference_date: referenceDate,
+  issue_seal: issueSeal,
+  project_id: projectId,
 });
 
 /** Body of `POST /citation-checks`: exactly one of `text` and `document_id`. */
@@ -219,11 +259,15 @@ export const citationCheckCreateParamsSchema = z.union([
     text: z.string(),
     document_id: z.optional(z.never()),
     reference_date: referenceDate,
+    issue_seal: issueSeal,
+    project_id: projectId,
   }),
   z.looseObject({
     document_id: z.string(),
     text: z.optional(z.never()),
     reference_date: referenceDate,
+    issue_seal: issueSeal,
+    project_id: projectId,
   }),
 ]);
 
@@ -242,10 +286,51 @@ const coverageShape = {
   top: z.optional(
     described(z.int().check(z.gte(1), z.lte(100)), "Cap on the per-court rows. Default 20."),
   ),
+  facet_field: z.optional(
+    open(
+      FACET_FIELDS,
+      'Optional: return indexed filter values for one field instead of coverage totals (e.g. "court_name", "cited_norms"). "cited_norms" requires facet_norm.',
+    ),
+  ),
+  facet_type: z.optional(
+    described(
+      z.enum(["decision", "law"]),
+      'Optional artifact scope when facet_field is set: "decision" or "law".',
+    ),
+  ),
+  facet_norm: z.optional(
+    described(
+      z.string().check(z.maxLength(120)),
+      'Required when facet_field is "cited_norms": norm family to list, e.g. "§ 543 BGB".',
+    ),
+  ),
+  facet_prefix: z.optional(
+    described(
+      z.string().check(z.maxLength(120)),
+      'Optional case-insensitive prefix filter for facet_field (trailing space counts, e.g. "AG ").',
+    ),
+  ),
 } as const;
 
+const requireFacetNormForCitedNorms = z.refine<{
+  facet_field?: string | undefined;
+  facet_norm?: string | undefined;
+}>(
+  (value) =>
+    value.facet_field !== "cited_norms" ||
+    (typeof value.facet_norm === "string" && value.facet_norm.trim() !== ""),
+  'facet_norm is required when facet_field is "cited_norms".',
+);
+
 /** Options of `GET /corpus/coverage`. */
-export const corpusCoverageOptionsSchema = z.looseObject(coverageShape);
+export const corpusCoverageOptionsSchema = z
+  .looseObject(coverageShape)
+  .check(requireFacetNormForCitedNorms);
+
+/** Input of `corpus.coverage` and the `corpusCoverage` tool. */
+export const corpusCoverageInputSchema = z
+  .looseObject(coverageShape)
+  .check(requireFacetNormForCitedNorms);
 
 const facetsShape = {
   type: z.optional(
@@ -358,6 +443,7 @@ const researchRoomCreateShape = {
       "false (default): a preview that stores and charges nothing. true: store the room.",
     ),
   ),
+  project_id: projectId,
 } as const;
 
 /** Body of `POST /research-rooms`. */

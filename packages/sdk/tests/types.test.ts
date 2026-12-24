@@ -28,6 +28,9 @@ describe("request types", () => {
     const filters: DecisionSearchFilters = {
       court: undefined,
       branch: undefined,
+      spruchkoerper: undefined,
+      area: undefined,
+      sort: undefined,
       document_type: undefined,
       cited_norm: undefined,
       cited_statutes: undefined,
@@ -39,13 +42,29 @@ describe("request types", () => {
       bridge: undefined,
     };
     const cross: CrossTypeSearchFilters = { jurisdiction: undefined, limit: undefined };
-    const get: DecisionGetOptions = { max_chars: undefined, section: undefined };
+    const get: DecisionGetOptions = {
+      max_chars: undefined,
+      section: undefined,
+      passages_for: undefined,
+    };
     const citations: DecisionCitationsOptions = { direction: undefined, depth: undefined };
     const norm: NormGetOptions = { jurisdiction: undefined };
-    const coverage: CorpusCoverageOptions = { branch: undefined, top: undefined };
+    const coverage: CorpusCoverageOptions = {
+      branch: undefined,
+      top: undefined,
+      facet_field: undefined,
+      facet_type: undefined,
+      facet_norm: undefined,
+      facet_prefix: undefined,
+    };
     const facets: CorpusFacetsOptions = { type: undefined, norm: undefined, prefix: undefined };
     const pack: DatapackageCreateParams = { ids: ["a"], full_text: undefined };
-    const check: CitationCheckCreateParams = { text: "x", reference_date: undefined };
+    const check: CitationCheckCreateParams = {
+      text: "x",
+      reference_date: undefined,
+      issue_seal: undefined,
+      project_id: undefined,
+    };
     const tatbestandSearch: TatbestandSearchParams = {
       tbnr: undefined,
       query: undefined,
@@ -74,15 +93,20 @@ describe("request types", () => {
     expectTypeOf<DecisionSearchFilters["mode"]>().toEqualTypeOf<
       "keyword" | "semantic" | "hybrid" | undefined
     >();
+    expectTypeOf<DecisionSearchFilters["sort"]>().toEqualTypeOf<
+      "relevance" | "most_cited" | undefined
+    >();
     expectTypeOf<DecisionCitationsOptions["direction"]>().toEqualTypeOf<
       "outgoing" | "incoming" | "both" | undefined
     >();
     expectTypeOf<DecisionCitationsOptions["depth"]>().toEqualTypeOf<1 | 2 | undefined>();
     // @ts-expect-error "fuzzy" is not a retrieval mode
     const bad: DecisionSearchFilters = { mode: "fuzzy" };
+    // @ts-expect-error "newest" is not a sort value
+    const badSort: DecisionSearchFilters = { sort: "newest" };
     // @ts-expect-error "civil" is not a branch
     const badBranch: CorpusCoverageOptions = { branch: "civil" };
-    expect([bad, badBranch]).toHaveLength(2);
+    expect([bad, badSort, badBranch]).toHaveLength(3);
   });
 
   it("keeps response enums open", () => {

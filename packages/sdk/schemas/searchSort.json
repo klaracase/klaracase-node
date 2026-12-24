@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "relevance",
+    "most_cited"
+  ],
+  "description": "Result ordering: \"relevance\" (default) or \"most_cited\".",
+  "title": "searchSort"
+}

@@ -21,6 +21,28 @@
       "minimum": 1,
       "maximum": 100,
       "description": "Cap on the per-court rows. Default 20."
+    },
+    "facet_field": {
+      "type": "string",
+      "description": "Optional: return indexed filter values for one field instead of coverage totals (e.g. \"court_name\", \"cited_norms\"). \"cited_norms\" requires facet_norm. Known values: court_name, court_branch, document_type, jurisdiction, law_type, cited_norms, issuer, guidance_kind, subject_area. Other strings may appear in later releases."
+    },
+    "facet_type": {
+      "type": "string",
+      "enum": [
+        "decision",
+        "law"
+      ],
+      "description": "Optional artifact scope when facet_field is set: \"decision\" or \"law\"."
+    },
+    "facet_norm": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Required when facet_field is \"cited_norms\": norm family to list, e.g. \"§ 543 BGB\"."
+    },
+    "facet_prefix": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Optional case-insensitive prefix filter for facet_field (trailing space counts, e.g. \"AG \")."
     }
   },
   "additionalProperties": false,
